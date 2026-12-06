@@ -116,3 +116,31 @@ The side whose call matches the real ending scores a point. A match is 5 moments
 - Skip rounds with an invalid session (`meta/games.csv` `session_valid` False).
 - Options: `--series N` (how many feeds to scan, newest first from `val/series.csv`),
   `--per-ending N` (cap per ending so the pack stays balanced).
+
+## Fixes from the visual review
+
+12. **Layout and signature fixes.** All sizes in `u = height / 100`, `W` = width. No text may overlap
+    a bar, another text or the seam at 16:9 and 16:10 (add a pure layout module
+    `src/render/layout.ts` that returns every rectangle, with tests that check no rectangles
+    overlap at 1920x1080, 1600x900 and 1680x1050).
+    - Top bar 3u..17u: "Left" and its score at the left edge, "Right" and its score at the right
+      edge, the countdown centred at 14u type with its whole glyph height on screen.
+    - Moment card: centred, 36% of W wide, 19u..47u. Facts are four separate chips in a 2x2 grid
+      (no "·" anywhere on any screen). The schematic below them with dots of radius 1.8u.
+      On reveal the card shows "Real ending", the ending in 7u type, and Junie's read as the last
+      line inside the card.
+    - Calls: 51u..93u, four rows of 10u. Each row: a keycap 7.5u square (letter 4.5u) at the outer
+      edge, the label at 4.2u next to it, and the vote bar on its own line under the label, 1.6u
+      tall, running from the label start to 4u before the seam, with the count at its end.
+    - The fourth call's label is "Saves" on both sides (STYLE copy: "Saves" means the lone player
+      stays alive and gives up the round, the usual esports meaning).
+    - The seam: a band 0.8u wide in #AECBEB at 45% opacity from the card bottom to the screen
+      bottom, drawn as a quadratic curve whose middle shifts toward the side with more votes in the
+      last 2 seconds, up to 18% of the half width. The half with more recent votes gets a flat
+      background tint of its side colour at up to 6% opacity, scaled by its share.
+    - Attract: the screen is visibly split: left half tinted #00D4FF at 6%, right half #FF6B6B at
+      6%, the seam swaying between them. "Clutch or Choke" at 12u centred at the top, then one
+      line at 3.6u: "Split the crowd. Call how the pro's clutch ends." Each half shows its four
+      keycaps at 9u in a row with "Left side" / "Right side" above them, lighting in turn. "Press
+      any key to start" at 3.6u near the bottom, "Sample moments" at 2.8u under it.
+    Update docs/STYLE.md copy for "Saves" and keep every behaviour and test.
