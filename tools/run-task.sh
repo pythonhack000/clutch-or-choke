@@ -34,6 +34,11 @@ $FAILURE"
 fi
 
 git add -A
+if git diff --cached --name-only | grep -Ei '\.zst$|\.jsonl$|moments\.local\.json|stl-hackathon-2026-grid-starter' >/dev/null; then
+  git reset -q
+  echo "task $NUM: licensed GRID data staged, nothing committed" >&2
+  exit 1
+fi
 git commit -qm "feat: $TITLE
 
 Task $NUM by Junie."
