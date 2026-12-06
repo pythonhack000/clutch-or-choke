@@ -10,6 +10,8 @@ import {
   KEY_BINDINGS,
   LEFT_KEY_BINDINGS,
   LEFT_KEYS,
+  MIN_READ_ROUNDS,
+  MIN_ROUNDS_FOR_READ,
   MOMENTS_PER_MATCH,
   PHASE_DURATIONS_MS,
   REVEAL_DURATION_MS,
@@ -41,6 +43,9 @@ describe('tuning constants', () => {
       reveal: 5_000,
       final: 10_000,
     })
+
+    expect(MIN_READ_ROUNDS).toBe(20)
+    expect(MIN_ROUNDS_FOR_READ).toBe(20)
   })
 
   it('defines valid sides', () => {

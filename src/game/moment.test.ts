@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import sampleMoments from '../../public/moments.sample.json'
-import { parseMoments, type Moment } from './moment'
+import { parseMoments, parseMomentsFile, type Moment } from './moment'
 import { MAP_NAMES } from './maps'
 
-describe('parseMoments', () => {
+describe('parseMoments and parseMomentsFile', () => {
   const validMoment: Moment = {
     id: 'm-1',
     map: 'Harbor',
@@ -15,10 +15,48 @@ describe('parseMoments', () => {
     label: 'Sample moment',
   }
 
-  it('parses a valid list of moments', () => {
+  it('parses a valid list of moments from a bare array', () => {
     const moments = parseMoments([validMoment])
     expect(moments).toHaveLength(1)
     expect(moments[0]).toEqual(validMoment)
+  })
+
+  it('parses a valid envelope with moments and reads', () => {
+    const moments = parseMoments({
+      moments: [validMoment],
+      reads: [
+        {
+          opponents: 3,
+          spikePlanted: true,
+          clutcherSide: 'attack',
+          wins: 10,
+          rounds: 50,
+        },
+      ],
+    })
+    expect(moments).toHaveLength(1)
+    expect(moments[0]).toEqual(validMoment)
+  })
+
+  it('parseMomentsFile parses both bare array and envelope', () => {
+    const fromArray = parseMomentsFile([validMoment])
+    expect(fromArray.moments).toEqual([validMoment])
+    expect(fromArray.reads).toEqual([])
+
+    const fromEnvelope = parseMomentsFile({
+      moments: [validMoment],
+      reads: [
+        {
+          opponents: 3,
+          spikePlanted: true,
+          clutcherSide: 'attack',
+          wins: 10,
+          rounds: 50,
+        },
+      ],
+    })
+    expect(fromEnvelope.moments).toEqual([validMoment])
+    expect(fromEnvelope.reads).toHaveLength(1)
   })
 
   it('parses public/moments.sample.json with 12 valid moments covering all four endings', () => {
@@ -46,13 +84,18 @@ describe('parseMoments', () => {
     expect(parseMoments([])).toEqual([])
   })
 
-  it('rejects non-array input', () => {
-    expect(() => parseMoments(null)).toThrow('expected an array')
-    expect(() => parseMoments(undefined)).toThrow('expected an array')
-    expect(() => parseMoments({})).toThrow('expected an array')
-    expect(() => parseMoments('not an array')).toThrow('expected an array')
-    expect(() => parseMoments(123)).toThrow('expected an array')
-    expect(() => parseMoments(true)).toThrow('expected an array')
+  it('rejects non-array and non-object input', () => {
+    expect(() => parseMoments(null)).toThrow('expected an array or an object')
+    expect(() => parseMoments(undefined)).toThrow('expected an array or an object')
+    expect(() => parseMoments('not an array')).toThrow('expected an array or an object')
+    expect(() => parseMoments(123)).toThrow('expected an array or an object')
+    expect(() => parseMoments(true)).toThrow('expected an array or an object')
+  })
+
+  it('rejects objects missing moments or with invalid moments property', () => {
+    expect(() => parseMoments({})).toThrow('expected an array or an object with a "moments" property')
+    expect(() => parseMoments({ moments: 'not an array' })).toThrow('"moments" property must be an array')
+    expect(() => parseMoments({ moments: [validMoment], reads: 'not an array' })).toThrow('Invalid reads data: expected an array')
   })
 
   it('rejects non-object elements in the array', () => {

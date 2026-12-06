@@ -14,6 +14,9 @@ export const REVEAL_MS = REVEAL_DURATION_MS
 export const FINAL_MS = FINAL_DURATION_MS
 export const FINAL_SCREEN_MS = FINAL_DURATION_MS
 
+export const MIN_READ_ROUNDS = 20
+export const MIN_ROUNDS_FOR_READ = MIN_READ_ROUNDS
+
 export const PHASE_DURATIONS_MS = {
   intro: INTRO_DURATION_MS,
   vote: VOTE_DURATION_MS,

@@ -1,4 +1,5 @@
 import { isMapName, MAP_NAMES, type MapName } from './maps'
+import { parseReads, type Read } from './read'
 
 export const CLUTCHER_SIDES = ['attack', 'defense'] as const
 export type ClutcherSide = (typeof CLUTCHER_SIDES)[number]
@@ -17,12 +18,59 @@ export interface Moment {
   readonly label: string
 }
 
+export interface MomentsFile {
+  readonly moments: Moment[]
+  readonly reads: Read[]
+}
+
 export function parseMoments(json: unknown): Moment[] {
-  if (!Array.isArray(json)) {
-    throw new Error('Invalid moments data: expected an array')
+  if (Array.isArray(json)) {
+    return json.map((item, index) => parseMomentItem(item, index))
   }
 
-  return json.map((item, index) => parseMomentItem(item, index))
+  if (typeof json === 'object' && json !== null) {
+    const record = json as Record<string, unknown>
+    if (!('moments' in record)) {
+      throw new Error(
+        'Invalid moments data: expected an array or an object with a "moments" property'
+      )
+    }
+    if (!Array.isArray(record.moments)) {
+      throw new Error('Invalid moments data: "moments" property must be an array')
+    }
+    if (record.reads !== undefined) {
+      parseReads(record.reads)
+    }
+    return record.moments.map((item, index) => parseMomentItem(item, index))
+  }
+
+  throw new Error('Invalid moments data: expected an array or an object with a "moments" property')
+}
+
+export function parseMomentsFile(json: unknown): MomentsFile {
+  if (Array.isArray(json)) {
+    return {
+      moments: json.map((item, index) => parseMomentItem(item, index)),
+      reads: [],
+    }
+  }
+
+  if (typeof json === 'object' && json !== null) {
+    const record = json as Record<string, unknown>
+    if (!('moments' in record)) {
+      throw new Error(
+        'Invalid moments data: expected an array or an object with a "moments" property'
+      )
+    }
+    if (!Array.isArray(record.moments)) {
+      throw new Error('Invalid moments data: "moments" property must be an array')
+    }
+    const moments = record.moments.map((item, index) => parseMomentItem(item, index))
+    const reads = record.reads !== undefined ? parseReads(record.reads) : []
+    return { moments, reads }
+  }
+
+  throw new Error('Invalid moments data: expected an array or an object with a "moments" property')
 }
 
 function parseMomentItem(item: unknown, index: number): Moment {
