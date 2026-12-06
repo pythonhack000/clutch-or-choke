@@ -13,7 +13,7 @@ LOG_DIR="${TMPDIR:-/tmp}/clutch-or-choke-junie"
 mkdir -p "$LOG_DIR"
 
 run_junie() {
-  junie --auth "$(cat "$TOKEN_FILE")" --skip-update-check --task "$1" >"$LOG_DIR/task-$NUM.log" 2>&1
+  perl -e 'alarm shift; exec @ARGV' "${JUNIE_TIMEOUT_S:-2400}" junie --auth "$(cat "$TOKEN_FILE")" --skip-update-check --task "$1" >"$LOG_DIR/task-$NUM.log" 2>&1 || echo "junie stopped with status $?" >>"$LOG_DIR/task-$NUM.log"
 }
 
 gate() {
