@@ -158,3 +158,29 @@ The side whose call matches the real ending scores a point. A match is 5 moments
     for a side's right call and `wrong.mp3` for a wrong one. Decode them once into AudioBuffers
     after the first key press. Keep the synthesised crowd swell layered under `right.mp3`. M still
     toggles mute. Remove the other synthesised sounds.
+
+## Crowd vs pro
+
+15. **Play the pro.** A pro (for example a Cloud9 player at the booth) records picks for one match,
+    then the crowd plays that same match against the pro.
+    - Pure logic in `src/game/pro.ts` with tests: `ProRun = {name: string (1-3 letters A-Z), seed:
+      number, picks: (Ending | null)[]}` (one pick per moment, 5 picks), `createProRecording(moments,
+      seed)`, `proPress(state, key, repeat)` (any of the eight keys sets the pro's pick for the
+      current moment to that key's ending; the last press in the vote phase counts),
+      `proScore(run, match)` and `compareWithPro(sideScore, proScore): 'beat' | 'tied' | 'lost'`.
+    - Ctrl+Shift+O on the attract screen starts a pro recording: the same intro and vote timings,
+      a "Pro picks" header instead of the scores, no vote bars and no reveal (each moment shows only
+      "Pick locked" after the vote) so the crowd does not learn the endings. At the end the pro
+      types 1-3 letters (A-Z, Backspace, Enter) and the run is saved next to the tally (IndexedDB),
+      replacing any earlier one. Ctrl+Shift+O pressed twice in a row on attract with no match in
+      between clears it.
+    - While a pro run exists, every match uses its seed (so the crowd sees the pro's moments), the
+      attract screen adds "Play the pro: V1C" at 3.6u, the top bar shows "Pro" and the pro's running
+      score centred under the countdown, and on reveal the card's last line before Junie's read is
+      "V1C called: Goes down" (muted #4A6580 when wrong, #D4E4F7 when right). The final screen
+      shows each side's result against the pro: "Left beat the pro 4 to 3", "Right lost to the pro
+      2 to 3", or "tied the pro".
+    - The board (board.html) shows "Play the pro: V1C" and today's count "Sides that beat the pro:
+      N of M" while a pro run exists. The operator clear (Ctrl+Shift+R) keeps the pro run.
+    - Add the new rectangles (pro score, pro line on the card, final lines) to the layout overlap
+      tests at 1920x1080, 1600x900 and 1680x1050. README "Running at a booth" gets the pro steps.
