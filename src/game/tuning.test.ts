@@ -22,6 +22,8 @@ import {
   SIDES,
   VOTE_DURATION_MS,
   VOTE_MS,
+  VOTE_SFX_MIN_INTERVAL_MS,
+  VOTE_SFX_VOLUME,
   VOTE_TICK_SECONDS,
 } from './tuning'
 
@@ -34,6 +36,8 @@ describe('tuning constants', () => {
     expect(FINAL_DURATION_MS).toBe(10_000)
     expect(VOTE_TICK_SECONDS).toBe(3)
     expect(MUTE_KEY).toBe('m')
+    expect(VOTE_SFX_MIN_INTERVAL_MS).toBe(60)
+    expect(VOTE_SFX_VOLUME).toBe(0.35)
 
     expect(INTRO_MS).toBe(3_000)
     expect(VOTE_MS).toBe(10_000)

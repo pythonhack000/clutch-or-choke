@@ -8,6 +8,7 @@ import { createFlow, keyPressFlow, tickFlow, type FlowState } from './game/flow'
 import { parseMomentsFile, type Moment } from './game/moment'
 import type { Read } from './game/read'
 import { MUTE_KEY } from './game/tuning'
+import { totalVotes } from './game/vote'
 import { prefersReducedMotion, resizeCanvas } from './render/canvas'
 import { renderer } from './render/renderer'
 import { sfx } from './audio/sfx'
@@ -86,6 +87,7 @@ export function initGame(
 
     const nowMs = performance.now()
     const seed = Math.floor(Math.random() * 0xffffffff)
+    const prevTally = flow.match?.tally
     flow = keyPressFlow(
       flow,
       event.key.toLowerCase(),
@@ -94,6 +96,10 @@ export function initGame(
       seed,
       nowMs
     )
+    const nextTally = flow.match?.tally
+    if (prevTally && nextTally && totalVotes(nextTally) > totalVotes(prevTally)) {
+      sfx.playVote(nowMs)
+    }
   }
 
   window.addEventListener('keydown', onKeyDown)
@@ -102,7 +108,7 @@ export function initGame(
     if (!running) return
 
     flow = tickFlow(flow, frameTimeMs)
-    sfx.update(flow.match)
+    sfx.update(flow.match, frameTimeMs)
 
     const viewport = resizeCanvas(canvas, ctx!)
     const reducedMotion = prefersReducedMotion()
