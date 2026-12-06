@@ -285,6 +285,22 @@ describe('storage module', () => {
     unsub()
   })
 
+  it('saveCrewEntry stamps the entry with the wall clock time it is given', async () => {
+    const dayKey = '2026-12-06'
+    const wallClock = new Date('2026-12-06T18:30:00').getTime()
+    // The game loop runs on performance.now(): milliseconds since the page opened.
+    const pageClockMs = 95_000
+
+    await saveCrewEntry(
+      { name: 'LIL', side: 'left', correct: 3, beatPro: false, at: pageClockMs },
+      wallClock
+    )
+
+    const today = await loadTopCrews(dayKey)
+    expect(today.map((c) => c.name)).toEqual(['LIL'])
+    expect(today[0].at).toBe(wallClock)
+  })
+
   it('clearTodayScores also clears today crews', async () => {
     const dayKey = '2026-12-06'
     const t = new Date('2026-12-06T12:00:00').getTime()

@@ -205,7 +205,7 @@ export function initGame(
     // If crew name was saved
     if (flow.pendingCrewSave && flow.pendingCrewSave !== lastSavedCrew) {
       lastSavedCrew = flow.pendingCrewSave
-      saveCrewEntry(flow.pendingCrewSave).catch((err) => {
+      saveCrewEntry(flow.pendingCrewSave, Date.now()).catch((err) => {
         console.error('Failed to save crew entry:', err)
       })
     }
@@ -233,7 +233,7 @@ export function initGame(
 
     if (flow.pendingCrewSave && flow.pendingCrewSave !== lastSavedCrew) {
       lastSavedCrew = flow.pendingCrewSave
-      saveCrewEntry(flow.pendingCrewSave).catch((err) => {
+      saveCrewEntry(flow.pendingCrewSave, Date.now()).catch((err) => {
         console.error('Failed to save crew entry:', err)
       })
     }

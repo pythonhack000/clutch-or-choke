@@ -377,9 +377,12 @@ export async function loadTopCrews(
 }
 
 /**
- * Saves a new crew entry for today and broadcasts updated top crews.
+ * Saves a new crew entry and broadcasts updated top crews.
+ * The game loop runs on performance.now(), so callers pass the wall clock time as `wallClockMs`;
+ * the entry is stamped with it and filed under that day.
  */
-export async function saveCrewEntry(entry: CrewEntry): Promise<void> {
+export async function saveCrewEntry(rawEntry: CrewEntry, wallClockMs?: number): Promise<void> {
+  const entry: CrewEntry = wallClockMs === undefined ? rawEntry : { ...rawEntry, at: wallClockMs }
   const dayKey = getDayKey(entry.at)
   const currentEntries = await loadCrewEntries(dayKey)
   const updatedEntries = [...currentEntries, entry]
