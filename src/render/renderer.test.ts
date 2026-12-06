@@ -1,0 +1,218 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createMatch } from '../game/match'
+import type { Moment } from '../game/moment'
+import {
+  CALL_LABELS,
+  COLORS,
+  FONTS,
+  GameRenderer,
+  REVEAL_LABELS,
+  SIZES_U,
+  easeCubicBezier,
+  renderer,
+} from './index'
+
+const sampleMoments: Moment[] = [
+  {
+    id: 'm1',
+    map: 'Harbor',
+    clutcherSide: 'attack',
+    opponents: 3,
+    spikePlanted: true,
+    timeLeftS: 28,
+    ending: 'fight',
+    label: 'Sample moment 1',
+  },
+  {
+    id: 'm2',
+    map: 'Foundry',
+    clutcherSide: 'defense',
+    opponents: 2,
+    spikePlanted: false,
+    timeLeftS: 45,
+    ending: 'spike',
+    label: 'Sample moment 2',
+  },
+  {
+    id: 'm3',
+    map: 'Canal',
+    clutcherSide: 'attack',
+    opponents: 4,
+    spikePlanted: false,
+    timeLeftS: 15,
+    ending: 'choke',
+    label: 'Sample moment 3',
+  },
+  {
+    id: 'm4',
+    map: 'Refinery',
+    clutcherSide: 'defense',
+    opponents: 5,
+    spikePlanted: true,
+    timeLeftS: 32,
+    ending: 'save',
+    label: 'Sample moment 4',
+  },
+  {
+    id: 'm5',
+    map: 'Silo',
+    clutcherSide: 'attack',
+    opponents: 2,
+    spikePlanted: true,
+    timeLeftS: 10,
+    ending: 'fight',
+    label: 'Sample moment 5',
+  },
+]
+
+function createMockContext(): CanvasRenderingContext2D {
+  return {
+    save: vi.fn(),
+    restore: vi.fn(),
+    translate: vi.fn(),
+    scale: vi.fn(),
+    rotate: vi.fn(),
+    beginPath: vi.fn(),
+    closePath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    arc: vi.fn(),
+    quadraticCurveTo: vi.fn(),
+    bezierCurveTo: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    fillRect: vi.fn(),
+    strokeRect: vi.fn(),
+    fillText: vi.fn(),
+    setTransform: vi.fn(),
+    measureText: vi.fn(() => ({ width: 100 })),
+  } as unknown as CanvasRenderingContext2D
+}
+
+describe('Renderer Design Tokens', () => {
+  it('matches all color tokens from docs/STYLE.md', () => {
+    expect(COLORS.night).toBe('#0A0E14')
+    expect(COLORS.raised).toBe('#111820')
+    expect(COLORS.hairline).toBe('#1A2332')
+    expect(COLORS.text).toBe('#D4E4F7')
+    expect(COLORS.text2).toBe('#AECBEB')
+    expect(COLORS.muted).toBe('#4A6580')
+    expect(COLORS.left).toBe('#00D4FF')
+    expect(COLORS.right).toBe('#FF6B6B')
+    expect(COLORS.spike).toBe('#E2B55A')
+    expect(COLORS.floodLeft).toBe('rgba(0, 212, 255, 0.18)')
+    expect(COLORS.floodRight).toBe('rgba(255, 107, 107, 0.18)')
+  })
+
+  it('matches typography definitions from docs/STYLE.md', () => {
+    expect(FONTS.display).toContain('Big Shoulders Display')
+    expect(FONTS.text).toContain('Big Shoulders Text')
+  })
+
+  it('matches size ratios u = height / 100 from docs/STYLE.md', () => {
+    expect(SIZES_U.countdown).toBe(22)
+    expect(SIZES_U.score).toBe(12)
+    expect(SIZES_U.calls).toBe(5)
+    expect(SIZES_U.momentFacts).toBe(4)
+    expect(SIZES_U.notes).toBe(2.8)
+  })
+
+  it('matches exact copy strings from docs/STYLE.md', () => {
+    expect(CALL_LABELS.fight).toBe('Wins the fight')
+    expect(CALL_LABELS.spike).toBe('Spike decides')
+    expect(CALL_LABELS.choke).toBe('Goes down')
+    expect(CALL_LABELS.save).toBe('Saves, gives up the round')
+
+    expect(REVEAL_LABELS.fight).toBe('Won the fight')
+    expect(REVEAL_LABELS.spike).toBe('The spike decided')
+    expect(REVEAL_LABELS.choke).toBe('Went down')
+    expect(REVEAL_LABELS.save).toBe('Saved')
+  })
+
+  it('computes cubic-bezier(0.2, 0.8, 0.2, 1) easing correctly', () => {
+    expect(easeCubicBezier(0)).toBe(0)
+    expect(easeCubicBezier(1)).toBe(1)
+    const mid = easeCubicBezier(0.5)
+    expect(mid).toBeGreaterThan(0.5) // Eases out fast at start
+  })
+})
+
+describe('GameRenderer Execution', () => {
+  it('renders attract screen without error', () => {
+    const ctx = createMockContext()
+    const r = new GameRenderer()
+
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, {
+        state: null,
+        isAttract: true,
+        isSamplePack: true,
+      })
+    }).not.toThrow()
+
+    expect(ctx.fillRect).toHaveBeenCalledWith(0, 0, 1920, 1080)
+  })
+
+  it('renders match intro, vote, reveal, and final phases without error', () => {
+    const ctx = createMockContext()
+    const r = new GameRenderer()
+    const match = createMatch(sampleMoments, 42, 1000)
+
+    // Intro phase
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, { state: match })
+    }).not.toThrow()
+
+    // Vote phase
+    const voteState = {
+      ...match,
+      phase: 'vote' as const,
+      nowMs: 4000,
+    }
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, { state: voteState })
+    }).not.toThrow()
+
+    // Reveal phase with round results
+    const revealState = {
+      ...match,
+      phase: 'reveal' as const,
+      nowMs: 14000,
+      lastRound: {
+        left: { call: 'fight' as const, correct: true },
+        right: { call: 'choke' as const, correct: false },
+      },
+    }
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, {
+        state: revealState,
+        reads: [
+          {
+            opponents: 3,
+            spikePlanted: true,
+            clutcherSide: 'attack',
+            wins: 14,
+            rounds: 100,
+          },
+        ],
+      })
+    }).not.toThrow()
+
+    // Final phase
+    const finalState = {
+      ...match,
+      phase: 'final' as const,
+      winner: 'left' as const,
+      score: { left: 3, right: 1 },
+      bestStreak: { left: 3, right: 1 },
+      nowMs: 20000,
+    }
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, { state: finalState })
+    }).not.toThrow()
+  })
+
+  it('exports singleton renderer', () => {
+    expect(renderer).toBeInstanceOf(GameRenderer)
+  })
+})
