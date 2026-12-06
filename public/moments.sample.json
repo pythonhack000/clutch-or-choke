@@ -1,0 +1,122 @@
+[
+  {
+    "id": "sample-01",
+    "map": "Harbor",
+    "clutcherSide": "attack",
+    "opponents": 2,
+    "spikePlanted": true,
+    "timeLeftS": 24,
+    "ending": "fight",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-02",
+    "map": "Foundry",
+    "clutcherSide": "defense",
+    "opponents": 3,
+    "spikePlanted": false,
+    "timeLeftS": 35,
+    "ending": "fight",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-03",
+    "map": "Canal",
+    "clutcherSide": "attack",
+    "opponents": 4,
+    "spikePlanted": false,
+    "timeLeftS": 42,
+    "ending": "fight",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-04",
+    "map": "Silo",
+    "clutcherSide": "attack",
+    "opponents": 2,
+    "spikePlanted": true,
+    "timeLeftS": 18,
+    "ending": "spike",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-05",
+    "map": "Terminal",
+    "clutcherSide": "defense",
+    "opponents": 3,
+    "spikePlanted": true,
+    "timeLeftS": 22,
+    "ending": "spike",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-06",
+    "map": "Refinery",
+    "clutcherSide": "defense",
+    "opponents": 2,
+    "spikePlanted": false,
+    "timeLeftS": 15,
+    "ending": "spike",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-07",
+    "map": "Harbor",
+    "clutcherSide": "defense",
+    "opponents": 3,
+    "spikePlanted": true,
+    "timeLeftS": 28,
+    "ending": "choke",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-08",
+    "map": "Foundry",
+    "clutcherSide": "attack",
+    "opponents": 5,
+    "spikePlanted": false,
+    "timeLeftS": 50,
+    "ending": "choke",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-09",
+    "map": "Canal",
+    "clutcherSide": "defense",
+    "opponents": 2,
+    "spikePlanted": false,
+    "timeLeftS": 19,
+    "ending": "choke",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-10",
+    "map": "Silo",
+    "clutcherSide": "defense",
+    "opponents": 4,
+    "spikePlanted": true,
+    "timeLeftS": 12,
+    "ending": "save",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-11",
+    "map": "Terminal",
+    "clutcherSide": "attack",
+    "opponents": 3,
+    "spikePlanted": false,
+    "timeLeftS": 10,
+    "ending": "save",
+    "label": "Sample moment"
+  },
+  {
+    "id": "sample-12",
+    "map": "Refinery",
+    "clutcherSide": "defense",
+    "opponents": 5,
+    "spikePlanted": true,
+    "timeLeftS": 14,
+    "ending": "save",
+    "label": "Sample moment"
+  }
+]
