@@ -3,7 +3,7 @@
 Clutch or Choke is a crowd game for a Cloud9 / JetBrains event booth: the crowd in front of one screen
 splits into LEFT and RIGHT, each side calls what a pro did in a real clutch moment, and the side that
 matched the pro scores. The full design is in docs/DESIGN.md ("Shared decisions" and "Game A").
-Read it before any task.
+Read it before any task. Every screen follows docs/STYLE.md exactly (colours, type, copy, layout, motion).
 
 ## Stack
 - Plain TypeScript, Vite, Canvas 2D, Web Audio. No game engine, no UI framework.

@@ -44,34 +44,45 @@ The side whose call matches the real ending scores a point. A match is 5 moments
 
 ## Game on screen
 
-5. **Renderer.** `src/render/`: the screen is split down the middle, LEFT in #2fa7ff and RIGHT in
-   #ff5a5f, on a dark navy background. Top centre: the moment card (map name, "1 vs N", spike planted
-   or not, time left) and a simple schematic: N enemy dots against 1 dot, an original spike icon.
-   Each half shows its four calls with their keys and live vote bars. Reveal: the true ending
-   highlighted, each side marked RIGHT CALL or WRONG CALL, the score and streaks. Scale for
-   devicePixelRatio.
-6. **Game loop and screens.** `src/main.ts`: requestAnimationFrame loop over the match reducer.
-   Attract screen with "Press any key to start" and the two key groups; intro; vote with a big
-   countdown; reveal; final screen with the winning side, returning to attract after 10 s. Keyboard
-   only. Keep screen flow in `src/game/flow.ts` with tests. Moments load from
-   `/moments.local.json` if it exists, otherwise from `/moments.sample.json`, and the attract screen
-   says which ("Sample moments" or "Pro moments").
-7. **Sound.** `src/audio/sfx.ts`: Web Audio synthesised tick for the last 3 vote seconds, a reveal
-   sting, a cheer for a right call and a low buzz for a wrong one. No audio files. M toggles mute.
+5. **Junie's read.** `src/game/read.ts`: aggregate pro win rates by situation, the only statistics
+   shown from data. The moments file becomes `{ moments: Moment[], reads: Read[] }` with
+   `Read = {opponents: 2..5, spikePlanted: boolean, clutcherSide, wins: number, rounds: number}`;
+   `parseMoments` accepts it (and still accepts a bare array for old files, with no reads).
+   `readFor(reads, moment): string | null` returns e.g.
+   "Junie's read: pros win 1 vs 3 after the plant 14% of the time" (wording in docs/STYLE.md "Copy"),
+   or null when fewer than 20 rounds back the number. Add plausible reads to
+   `public/moments.sample.json` (they are sample figures and the attract screen says the pack is a
+   sample). Tests.
+6. **Renderer.** `src/render/`, following docs/STYLE.md exactly: colour tokens, Big Shoulders type
+   bundled from `@fontsource/big-shoulders-display` and `@fontsource/big-shoulders-text`, sizes from
+   `u = height / 100`, the mirrored layout, keycaps as the signature, the seam that bends toward the
+   side with more votes in the last 2 seconds (pure function `seamBend(tallyLeft, tallyRight)` in
+   `src/game/seam.ts` with tests), the moment card with fact chips and a dot schematic (N dots
+   against 1, an original spike icon), the reveal card turn and the flat 18% flood on the side that
+   called it. Scale for devicePixelRatio. Draw helpers stay small.
+7. **Game loop and screens.** `src/main.ts`: requestAnimationFrame loop over the match reducer.
+   Attract screen as in docs/STYLE.md "Motion" (keycaps lighting in turn, the seam swaying, the one
+   line of instructions); intro; vote with the big countdown; reveal with Junie's read; final screen
+   with the winning side, returning to attract after 10 s. Keyboard only, the mouse cursor hidden.
+   Keep screen flow in `src/game/flow.ts` with tests. Moments load from `/moments.local.json` if it
+   exists, otherwise `/moments.sample.json`; the attract screen says "Sample moments" or
+   "Pro moments from real matches".
+8. **Sound.** `src/audio/sfx.ts`: Web Audio synthesised tick for the last 3 vote seconds, a reveal
+   sting, a cheer swell for a right call and a low buzz for a wrong one. No audio files. M toggles mute.
 
 ## Booth
 
-8. **Scores and the board.** `src/board/` like Cloud Burst: a pure module (day key, today's LEFT vs
+9. **Scores and the board.** `src/board/` like Cloud Burst: a pure module (day key, today's LEFT vs
    RIGHT match wins, best streak of the day, with tests) and IndexedDB + BroadcastChannel
    "clutch-or-choke-scores". `board.html` shows today's LEFT vs RIGHT tally and the best streak in
    large type, updating live.
-9. **Operator key and offline.** Ctrl+Shift+R clears today's tally after a confirm on the canvas
+10. **Operator key and offline.** Ctrl+Shift+R clears today's tally after a confirm on the canvas
    (press Y). A hand-written service worker caches the build for offline use. README section
    "Running at a booth" (kiosk flags, two windows, arcade buttons that type the keys, operator key).
 
 ## Pro moments from GRID data (local only)
 
-10. **Extractor.** `tools/extract-moments.py` (Python 3, standard library plus the `zstd` command
+11. **Extractor.** `tools/extract-moments.py` (Python 3, standard library plus the `zstd` command
     line tool). It reads a local clone of the GRID starter repository from `STL_DATA_DIR`
     (default `../stl-hackathon-2026-grid-starter`), never from inside this repo, and writes
     `public/moments.local.json`, which is git-ignored. The file holds only moment facts in the
@@ -98,6 +109,10 @@ The side whose call matches the real ending scores a point. A match is 5 moments
   `occurredAt`.
 - Ending: clutcher's team won by `opponentEliminated` gives `fight`; won by any other winType gives
   `spike`; lost with the clutcher dead gives `choke`; lost with the clutcher alive gives `save`.
+- Real map names are never written: map each real map to one of the names in `src/game/maps.ts`
+  with a fixed lookup table in the script.
+- The extractor also writes `reads`: wins and rounds for every (opponents, spikePlanted, side)
+  situation seen across the scanned feeds.
 - Skip rounds with an invalid session (`meta/games.csv` `session_valid` False).
 - Options: `--series N` (how many feeds to scan, newest first from `val/series.csv`),
   `--per-ending N` (cap per ending so the pack stays balanced).
