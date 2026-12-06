@@ -31,3 +31,5 @@ stl-hackathon-2026-grid-starter/
 *.zst
 *.jsonl
 public/moments.local.json
+__pycache__/
+*.py[cod]
