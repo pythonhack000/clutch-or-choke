@@ -162,16 +162,24 @@ describe('GameRenderer Execution', () => {
     expect(() => {
       r.render(ctx, 1920, 1080, 10.8, { state: match })
     }).not.toThrow()
+    expect(ctx.fillText).toHaveBeenCalledWith('Left', expect.any(Number), expect.any(Number))
+    expect(ctx.fillText).toHaveBeenCalledWith('Right', expect.any(Number), expect.any(Number))
 
-    // Vote phase
-    const voteState = {
-      ...match,
-      phase: 'vote' as const,
-      nowMs: 4000,
+    // Vote phase with various opponent counts (2..5)
+    for (const opp of [2, 3, 4, 5]) {
+      const oppState = {
+        ...match,
+        phase: 'vote' as const,
+        nowMs: 4000,
+        currentMoment: {
+          ...match.currentMoment,
+          opponents: opp as 2 | 3 | 4 | 5,
+        },
+      }
+      expect(() => {
+        r.render(ctx, 1920, 1080, 10.8, { state: oppState })
+      }).not.toThrow()
     }
-    expect(() => {
-      r.render(ctx, 1920, 1080, 10.8, { state: voteState })
-    }).not.toThrow()
 
     // Reveal phase with round results
     const revealState = {

@@ -147,6 +147,7 @@ export function drawFactChip(
 
 /**
  * Draws the schematic dots: N opponents (2..5) vs 1 clutcher, plus spike.
+ * Opponents are arranged in one row (or two rows for 4-5) spaced 4.4u apart, never touching.
  */
 export function drawDotSchematic(
   ctx: CanvasRenderingContext2D,
@@ -159,11 +160,8 @@ export function drawDotSchematic(
 ): void {
   ctx.save()
   const dotR = Math.max(2, u * 1.8)
-  const spreadX = u * 7
-  const spreadY = u * 3.5
-
-  // Clutcher position (Left side of schematic)
-  const clutcherX = cx - spreadX
+  const spacing = u * 4.4
+  const clutcherX = cx - u * 9
   const clutcherY = cy
 
   // Draw Clutcher Dot (solid primary text color)
@@ -191,34 +189,58 @@ export function drawDotSchematic(
     ctx.stroke()
   }
 
-  // Opponents positions (Right side of schematic, spread vertically based on count)
-  const oppX = cx + spreadX
+  // Opponents: in one row (or two rows for 4-5) spaced 4.4u apart, never touching
+  const oppCenterX = cx + u * 9
   const count = Math.max(2, Math.min(5, opponents))
-  const oppYs: number[] = []
+  const oppDots: { x: number; y: number }[] = []
 
   if (count === 2) {
-    oppYs.push(cy - spreadY * 0.6, cy + spreadY * 0.6)
+    oppDots.push(
+      { x: oppCenterX - spacing / 2, y: cy },
+      { x: oppCenterX + spacing / 2, y: cy }
+    )
   } else if (count === 3) {
-    oppYs.push(cy - spreadY, cy, cy + spreadY)
+    oppDots.push(
+      { x: oppCenterX - spacing, y: cy },
+      { x: oppCenterX, y: cy },
+      { x: oppCenterX + spacing, y: cy }
+    )
   } else if (count === 4) {
-    oppYs.push(cy - spreadY * 1.2, cy - spreadY * 0.4, cy + spreadY * 0.4, cy + spreadY * 1.2)
+    const row0Y = cy - spacing / 2
+    const row1Y = cy + spacing / 2
+    oppDots.push(
+      { x: oppCenterX - spacing / 2, y: row0Y },
+      { x: oppCenterX + spacing / 2, y: row0Y },
+      { x: oppCenterX - spacing / 2, y: row1Y },
+      { x: oppCenterX + spacing / 2, y: row1Y }
+    )
   } else {
-    oppYs.push(cy - spreadY * 1.4, cy - spreadY * 0.7, cy, cy + spreadY * 0.7, cy + spreadY * 1.4)
+    // 5 opponents: 3 in top row, 2 in bottom row
+    const row0Y = cy - spacing / 2
+    const row1Y = cy + spacing / 2
+    oppDots.push(
+      { x: oppCenterX - spacing, y: row0Y },
+      { x: oppCenterX, y: row0Y },
+      { x: oppCenterX + spacing, y: row0Y },
+      { x: oppCenterX - spacing / 2, y: row1Y },
+      { x: oppCenterX + spacing / 2, y: row1Y }
+    )
   }
 
   ctx.fillStyle = COLORS.muted
-  for (const y of oppYs) {
+  for (const dot of oppDots) {
     ctx.beginPath()
-    ctx.arc(oppX, y, dotR, 0, Math.PI * 2)
+    ctx.arc(dot.x, dot.y, dotR, 0, Math.PI * 2)
     ctx.fill()
   }
 
   // Opponents count label
+  const topY = count >= 4 ? cy - spacing / 2 : cy
   ctx.font = `700 ${Math.round(u * 2.2)}px ${FONTS.display}`
   ctx.fillStyle = COLORS.muted
   ctx.textAlign = 'center'
   ctx.textBaseline = 'bottom'
-  ctx.fillText(String(count), oppX, oppYs[0] - dotR - u * 0.4)
+  ctx.fillText(String(count), oppCenterX, topY - dotR - u * 0.4)
 
   ctx.restore()
 }

@@ -11,14 +11,14 @@ export interface SeamOptions {
 
 /**
  * Draws the vertical seam between LEFT and RIGHT halves as a quadratic curve
- * in #AECBEB at 45% opacity, shifting toward the louder side up to 18% of the half width.
+ * in #AECBEB at 45% opacity, shifting toward the louder side up to 10% of the half width.
  */
 export function drawSeam(
   ctx: CanvasRenderingContext2D,
   options: SeamOptions
 ): void {
   const { cx, startY, endY, bend, u, halfWidth = cx } = options
-  const maxShift = 0.18 * halfWidth
+  const maxShift = 0.10 * halfWidth
   const shift = Math.max(-maxShift, Math.min(maxShift, bend * maxShift))
   const midY = (startY + endY) / 2
 

@@ -46,6 +46,7 @@ export interface MatchLayout {
   }
   readonly seam: {
     readonly restBounds: Rect
+    readonly sweptBounds: Rect
   }
 }
 
@@ -61,6 +62,10 @@ export interface AttractLayout {
   readonly rightKeycaps: readonly Rect[]
   readonly startPrompt: Rect
   readonly packStatus: Rect
+  readonly seam: {
+    readonly restBounds: Rect
+    readonly sweptBounds: Rect
+  }
 }
 
 /**
@@ -105,7 +110,7 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
     height: 14 * u,
   }
 
-  const leftLabelWidth = estimateTextWidth('LEFT', 4 * u)
+  const leftLabelWidth = estimateTextWidth('Left', 4 * u)
   const leftLabel: Rect = {
     x: margin,
     y: 4 * u,
@@ -120,7 +125,7 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
     height: 12 * u,
   }
 
-  const rightLabelWidth = estimateTextWidth('RIGHT', 4 * u)
+  const rightLabelWidth = estimateTextWidth('Right', 4 * u)
   const rightLabel: Rect = {
     x: width - margin - rightLabelWidth,
     y: 4 * u,
@@ -225,6 +230,9 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
   const barHeight = 1.6 * u
   const labelGap = 1.5 * u
   const countWidth = 3.6 * u
+  const halfWidth = width / 2
+  const centerMargin = 0.13 * halfWidth
+  const maxSeamShift = 0.10 * halfWidth
 
   const leftCalls: CallRowLayout[] = ENDINGS_ORDER.map((ending, i) => {
     const rowY = callRowStart + i * callRowPitch
@@ -246,7 +254,7 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
     }
 
     const barStartX = labelX
-    const barEndX = seamX - 4 * u - countWidth - 1.0 * u
+    const barEndX = seamX - centerMargin - countWidth - 1.0 * u
     const barWidth = Math.max(10 * u, barEndX - barStartX)
     const bar: Rect = {
       x: barStartX,
@@ -285,7 +293,7 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
     }
 
     const barRightEndX = labelRightX
-    const barLeftStartX = seamX + 4 * u + countWidth + 1.0 * u
+    const barLeftStartX = seamX + centerMargin + countWidth + 1.0 * u
     const barWidth = Math.max(10 * u, barRightEndX - barLeftStartX)
     const bar: Rect = {
       x: barRightEndX - barWidth,
@@ -304,12 +312,18 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
     return { ending, keycap, label, bar, count }
   })
 
-  // 4. Seam: 47u..100u, width 0.8u
+  // 4. Seam: 47u..100u, width 0.8u, max bend 10% of half width
   const seamBandWidth = 0.8 * u
   const restBounds: Rect = {
     x: seamX - seamBandWidth / 2,
     y: 47 * u,
     width: seamBandWidth,
+    height: 53 * u,
+  }
+  const sweptBounds: Rect = {
+    x: seamX - maxSeamShift - seamBandWidth / 2,
+    y: 47 * u,
+    width: 2 * maxSeamShift + seamBandWidth,
     height: 53 * u,
   }
 
@@ -339,6 +353,7 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
     },
     seam: {
       restBounds,
+      sweptBounds,
     },
   }
 }
@@ -376,8 +391,8 @@ export function getMatchVisualRectangles(layout: MatchLayout): NamedRect[] {
     rects.push({ id: `rightCount_${i}`, role: 'text', ...row.count })
   })
 
-  // Seam at rest
-  rects.push({ id: 'seam', role: 'seam', ...layout.seam.restBounds })
+  // Seam swept area (covers maximum bend)
+  rects.push({ id: 'seamSweptArea', role: 'seam', ...layout.seam.sweptBounds })
 
   return rects
 }
@@ -462,6 +477,26 @@ export function computeAttractLayout(width: number, height: number): AttractLayo
     height: 3.5 * u,
   }
 
+  // Seam on attract is drawn only below instruction line and above start prompt
+  const seamBandWidth = 0.8 * u
+  const seamStartY = 29 * u
+  const seamEndY = 81 * u
+  const attractHalfWidth = width / 2
+  const attractMaxSeamShift = 0.10 * attractHalfWidth
+
+  const seamRestBounds: Rect = {
+    x: cx - seamBandWidth / 2,
+    y: seamStartY,
+    width: seamBandWidth,
+    height: seamEndY - seamStartY,
+  }
+  const seamSweptBounds: Rect = {
+    x: cx - attractMaxSeamShift - seamBandWidth / 2,
+    y: seamStartY,
+    width: 2 * attractMaxSeamShift + seamBandWidth,
+    height: seamEndY - seamStartY,
+  }
+
   return {
     width,
     height,
@@ -474,5 +509,9 @@ export function computeAttractLayout(width: number, height: number): AttractLayo
     rightKeycaps,
     startPrompt,
     packStatus,
+    seam: {
+      restBounds: seamRestBounds,
+      sweptBounds: seamSweptBounds,
+    },
   }
 }

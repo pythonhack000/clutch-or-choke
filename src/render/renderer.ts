@@ -152,7 +152,7 @@ export class GameRenderer {
     ctx.textBaseline = 'middle'
     ctx.fillStyle = COLORS.text2
     ctx.font = `500 ${Math.round(u * 4)}px ${FONTS.display}`
-    ctx.fillText('LEFT', margin, cy)
+    ctx.fillText('Left', margin, cy)
 
     ctx.fillStyle = COLORS.left
     ctx.font = `700 ${Math.round(u * SIZES_U.score)}px ${FONTS.display}`
@@ -162,7 +162,7 @@ export class GameRenderer {
     ctx.textAlign = 'right'
     ctx.fillStyle = COLORS.text2
     ctx.font = `500 ${Math.round(u * 4)}px ${FONTS.display}`
-    ctx.fillText('RIGHT', width - margin, cy)
+    ctx.fillText('Right', width - margin, cy)
 
     ctx.fillStyle = COLORS.right
     ctx.font = `700 ${Math.round(u * SIZES_U.score)}px ${FONTS.display}`
@@ -213,6 +213,8 @@ export class GameRenderer {
     const margin = u * 4
     const labelGap = u * 1.5
     const seamX = width / 2
+    const halfWidth = width / 2
+    const centerMargin = 0.13 * halfWidth
     const countWidth = u * 3.6
 
     const totalLeftVotes = tally.left.fight + tally.left.spike + tally.left.choke + tally.left.save
@@ -249,9 +251,9 @@ export class GameRenderer {
       ctx.fillText(CALL_LABELS[ending], labelX, labelY)
       ctx.restore()
 
-      // Vote bar on its own line under label, 1.6u tall, running to 4u before seam
+      // Vote bar on its own line under label, 1.6u tall, ending 13% of half width before centre
       const barY = rowTop + u * 6.0
-      const barTrackWidth = Math.max(u * 10, seamX - u * 4 - labelX - countWidth - u * 1.0)
+      const barTrackWidth = Math.max(u * 10, seamX - centerMargin - labelX - countWidth - u * 1.5)
       drawVoteBar(ctx, labelX, barY, barTrackWidth, u * SIZES_U.barHeight, votes, totalLeftVotes, 'left', u)
     })
 
@@ -286,10 +288,10 @@ export class GameRenderer {
       ctx.fillText(CALL_LABELS[ending], labelRightX, labelY)
       ctx.restore()
 
-      // Vote bar on its own line under label, 1.6u tall, running to 4u before seam
+      // Vote bar on its own line under label, 1.6u tall, starting 13% of half width after centre
       const barY = rowTop + u * 6.0
-      const barTrackWidth = Math.max(u * 10, labelRightX - (seamX + u * 4) - countWidth - u * 1.0)
-      const barTrackStartX = labelRightX - barTrackWidth
+      const barTrackStartX = seamX + centerMargin + countWidth + u * 1.5
+      const barTrackWidth = Math.max(u * 10, labelRightX - barTrackStartX)
       drawVoteBar(ctx, barTrackStartX, barY, barTrackWidth, u * SIZES_U.barHeight, votes, totalRightVotes, 'right', u)
     })
   }
@@ -366,12 +368,12 @@ export class GameRenderer {
     ctx.fillStyle = 'rgba(255, 107, 107, 0.06)'
     ctx.fillRect(cx, 0, cx, height)
 
-    // 2. Swaying seam between them
+    // 2. Swaying seam between them (drawn only below instruction line and above start prompt)
     const seamBendAmount = reducedMotion ? 0 : Math.sin(nowMs / 800) * 0.45
     drawSeam(ctx, {
       cx,
-      startY: 0,
-      endY: height,
+      startY: u * 29,
+      endY: u * 81,
       bend: seamBendAmount,
       u,
       halfWidth: cx,

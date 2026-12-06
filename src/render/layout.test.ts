@@ -55,8 +55,11 @@ describe('Layout Module (src/render/layout.ts)', () => {
         )
 
         // 4. Calls: 4 rows in 51u..93u with 7.5u keycaps, 1.6u bars
+        // Bars and counts end 13% of the half width before centre
         expect(layout.calls.left).toHaveLength(4)
         expect(layout.calls.right).toHaveLength(4)
+        const halfWidth = width / 2
+        const centerMargin = 0.13 * halfWidth
 
         for (const row of layout.calls.left) {
           expect(row.keycap.width).toBeCloseTo(7.5 * u)
@@ -65,9 +68,9 @@ describe('Layout Module (src/render/layout.ts)', () => {
           expect(row.label.x).toBeGreaterThanOrEqual(row.keycap.x + row.keycap.width)
           // Bar is on its own line under label
           expect(row.bar.y).toBeGreaterThanOrEqual(row.label.y + row.label.height)
-          // Bar ends before seam (at least 4u margin)
-          expect(row.bar.x + row.bar.width).toBeLessThanOrEqual(width / 2 - 4 * u)
-          expect(row.count.x + row.count.width).toBeLessThanOrEqual(width / 2 - 4 * u)
+          // Bar and count end 13% of half width before centre
+          expect(row.bar.x + row.bar.width).toBeLessThanOrEqual(width / 2 - centerMargin + 1e-3)
+          expect(row.count.x + row.count.width).toBeLessThanOrEqual(width / 2 - centerMargin + 1e-3)
         }
 
         for (const row of layout.calls.right) {
@@ -77,16 +80,22 @@ describe('Layout Module (src/render/layout.ts)', () => {
           expect(row.keycap.x).toBeGreaterThanOrEqual(row.label.x + row.label.width)
           // Bar is on its own line under label
           expect(row.bar.y).toBeGreaterThanOrEqual(row.label.y + row.label.height)
-          // Bar starts after seam (at least 4u margin)
-          expect(row.bar.x).toBeGreaterThanOrEqual(width / 2 + 4 * u)
-          expect(row.count.x).toBeGreaterThanOrEqual(width / 2 + 4 * u)
+          // Bar and count start 13% of half width after centre
+          expect(row.bar.x).toBeGreaterThanOrEqual(width / 2 + centerMargin - 1e-3)
+          expect(row.count.x).toBeGreaterThanOrEqual(width / 2 + centerMargin - 1e-3)
         }
 
-        // 5. Seam at rest: 47u..100u, width 0.8u
+        // 5. Seam at rest: 47u..100u, width 0.8u; swept bounds: max bend 10% of half width
         expect(layout.seam.restBounds.y).toBeCloseTo(47 * u)
         expect(layout.seam.restBounds.height).toBeCloseTo(53 * u)
         expect(layout.seam.restBounds.width).toBeCloseTo(0.8 * u)
         expect(layout.seam.restBounds.x + layout.seam.restBounds.width / 2).toBeCloseTo(width / 2)
+
+        const maxSeamShift = 0.10 * halfWidth
+        expect(layout.seam.sweptBounds.y).toBeCloseTo(47 * u)
+        expect(layout.seam.sweptBounds.height).toBeCloseTo(53 * u)
+        expect(layout.seam.sweptBounds.width).toBeCloseTo(2 * maxSeamShift + 0.8 * u)
+        expect(layout.seam.sweptBounds.x).toBeCloseTo(width / 2 - maxSeamShift - 0.4 * u)
       })
 
       it('ensures NO rectangles overlap on the match screen', () => {
@@ -110,7 +119,7 @@ describe('Layout Module (src/render/layout.ts)', () => {
         }
       })
 
-      it('ensures NO text or keycaps overlap on the attract screen', () => {
+      it('ensures NO text, keycaps, or seam swept area overlap on the attract screen', () => {
         const layout = computeAttractLayout(width, height)
         const attractRects: { id: string; rect: Rect }[] = [
           { id: 'title', rect: layout.title },
@@ -121,6 +130,7 @@ describe('Layout Module (src/render/layout.ts)', () => {
           ...layout.rightKeycaps.map((k, i) => ({ id: `rightKey_${i}`, rect: k })),
           { id: 'startPrompt', rect: layout.startPrompt },
           { id: 'packStatus', rect: layout.packStatus },
+          { id: 'seamSweptArea', rect: layout.seam.sweptBounds },
         ]
 
         for (let i = 0; i < attractRects.length; i++) {
@@ -146,7 +156,7 @@ describe('Layout Module (src/render/layout.ts)', () => {
       expect(CALL_LABELS.save).toBe('Saves')
     })
 
-    it('sets exact sizing tokens as specified in Task 12', () => {
+    it('sets exact sizing tokens as specified in Task 12 and Task 13', () => {
       expect(SIZES_U.countdown).toBe(14)
       expect(SIZES_U.score).toBe(12)
       expect(SIZES_U.calls).toBe(4.2)
@@ -157,6 +167,12 @@ describe('Layout Module (src/render/layout.ts)', () => {
       expect(SIZES_U.seamWidth).toBe(0.8)
       expect(SIZES_U.revealEnding).toBe(7.0)
       expect(SIZES_U.revealJunieRead).toBe(2.8)
+    })
+
+    it('uses sentence case "Left" and "Right" in match layout top bar', () => {
+      const layout = computeMatchLayout(1920, 1080)
+      expect(layout.topBar.leftLabel.x).toBe(4 * 10.8)
+      expect(layout.topBar.rightLabel.x).toBeGreaterThan(0)
     })
   })
 })
