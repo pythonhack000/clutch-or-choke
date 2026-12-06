@@ -81,18 +81,23 @@ export function drawMomentCard(
   ctx.stroke()
 
   if (!showBackFace) {
-    // Front Face: Fact chips + Dot Schematic
-    const chipW = width * 0.42
-    const chipH = u * 4.6
-    const chipY1 = -halfH + u * 1.8
-    const chipY2 = chipY1 + chipH + u * 1.2
-    const chipLeftX = -halfW + u * 2
-    const chipRightX = halfW - chipW - u * 2
+    // Front Face: Fact chips (2x2 grid) + Dot Schematic
+    const chipPadX = u * 1.5
+    const chipPadY = u * 1.4
+    const chipGapX = u * 1.2
+    const chipGapY = u * 0.8
+    const chipW = (width - 2 * chipPadX - chipGapX) / 2
+    const chipH = u * 3.6
 
-    // Chip 1: Opponents ("1 vs N")
+    const chipY1 = -halfH + chipPadY
+    const chipY2 = chipY1 + chipH + chipGapY
+    const chipLeftX = -halfW + chipPadX
+    const chipRightX = chipLeftX + chipW + chipGapX
+
+    // Chip 1 (Row 0, Col 0): Opponents ("1 vs N")
     drawFactChip(ctx, chipLeftX, chipY1, chipW, chipH, `1 vs ${moment.opponents}`, false, u)
 
-    // Chip 2: Spike state ("Spike planted" or "Spike not planted")
+    // Chip 2 (Row 0, Col 1): Spike state ("Spike planted" or "Spike not planted")
     drawFactChip(
       ctx,
       chipRightX,
@@ -104,7 +109,7 @@ export function drawMomentCard(
       u
     )
 
-    // Chip 3: Time left ("0:28 left")
+    // Chip 3 (Row 1, Col 0): Time left ("0:28 left")
     drawFactChip(
       ctx,
       chipLeftX,
@@ -116,48 +121,39 @@ export function drawMomentCard(
       u
     )
 
-    // Chip 4: Map name (e.g. "Harbor")
+    // Chip 4 (Row 1, Col 1): Map name (e.g. "Harbor")
     drawFactChip(ctx, chipRightX, chipY2, chipW, chipH, moment.map, false, u)
 
-    // Center: Dot Schematic
+    // Center: Dot Schematic below chips
     const schematicCenterY = chipY2 + chipH + (halfH - (chipY2 + chipH)) / 2
     drawDotSchematic(ctx, 0, schematicCenterY, moment.opponents, moment.spikePlanted, moment.clutcherSide, u)
   } else {
-    // Back Face: Reveal Outcome
+    // Back Face: Reveal Outcome inside card
     const outcomeText = REVEAL_LABELS[moment.ending]
 
-    // Title label
+    // Title label: "Real ending"
     ctx.font = `500 ${Math.round(u * 3.2)}px ${FONTS.text}`
     ctx.fillStyle = COLORS.text2
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('Real ending', 0, -halfH + u * 4.5)
 
-    // Main Reveal Ending
-    ctx.font = `700 ${Math.round(u * 6.5)}px ${FONTS.display}`
+    // Main Reveal Ending in 7u type
+    ctx.font = `700 ${Math.round(u * 7.0)}px ${FONTS.display}`
     ctx.fillStyle = moment.ending === 'choke' ? COLORS.muted : COLORS.text
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(outcomeText, 0, -u * 1.5)
+    ctx.fillText(outcomeText, 0, -halfH + u * 12.0)
 
-    // Map & situation tag
-    ctx.font = `500 ${Math.round(u * 3.4)}px ${FONTS.display}`
-    ctx.fillStyle = COLORS.text2
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(`${moment.map} • 1 vs ${moment.opponents}`, 0, halfH - u * 4.5)
+    // Junie's read as the last line inside the card
+    if (junieReadText) {
+      ctx.font = `500 ${Math.round(u * 2.8)}px ${FONTS.text}`
+      ctx.fillStyle = COLORS.text2
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(junieReadText, 0, halfH - u * 4.5)
+    }
   }
 
   ctx.restore()
-
-  // Draw Junie's read line under the card on reveal
-  if (isReveal && junieReadText) {
-    ctx.save()
-    ctx.font = `500 ${Math.round(u * 2.8)}px ${FONTS.text}`
-    ctx.fillStyle = COLORS.text2
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'top'
-    ctx.fillText(junieReadText, cx, cy + halfH + u * 1.8)
-    ctx.restore()
-  }
 }

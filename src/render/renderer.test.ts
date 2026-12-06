@@ -109,10 +109,10 @@ describe('Renderer Design Tokens', () => {
     expect(FONTS.text).toContain('Big Shoulders Text')
   })
 
-  it('matches size ratios u = height / 100 from docs/STYLE.md', () => {
-    expect(SIZES_U.countdown).toBe(22)
+  it('matches size ratios u = height / 100 from docs/STYLE.md and Task 12', () => {
+    expect(SIZES_U.countdown).toBe(14)
     expect(SIZES_U.score).toBe(12)
-    expect(SIZES_U.calls).toBe(5)
+    expect(SIZES_U.calls).toBe(4.2)
     expect(SIZES_U.momentFacts).toBe(4)
     expect(SIZES_U.notes).toBe(2.8)
   })
@@ -121,7 +121,7 @@ describe('Renderer Design Tokens', () => {
     expect(CALL_LABELS.fight).toBe('Wins the fight')
     expect(CALL_LABELS.spike).toBe('Spike decides')
     expect(CALL_LABELS.choke).toBe('Goes down')
-    expect(CALL_LABELS.save).toBe('Saves, gives up the round')
+    expect(CALL_LABELS.save).toBe('Saves')
 
     expect(REVEAL_LABELS.fight).toBe('Won the fight')
     expect(REVEAL_LABELS.spike).toBe('The spike decided')

@@ -17,7 +17,7 @@ import {
   drawSideFlood,
   drawVoteBar,
 } from './primitives'
-import { drawSeam } from './seam'
+import { drawSeam, drawVoteShareTint } from './seam'
 import { CALL_LABELS, COLORS, FONTS, SIZES_U } from './tokens'
 
 export interface RenderOptions {
@@ -72,6 +72,14 @@ export class GameRenderer {
     const phaseDuration = PHASE_DURATIONS_MS[phase] ?? 10_000
     const timeRemainingMs = Math.max(0, phaseDuration - elapsedPhaseMs)
 
+    // Leading vote share background tint (up to 6% opacity on leading half during vote phase)
+    const targetBend = phase === 'vote' ? seamBend(tally) : 0
+    const seamBendVal = reducedMotion ? targetBend : this.smoothBend(targetBend, nowMs)
+
+    if (phase === 'vote') {
+      drawVoteShareTint(ctx, width, height, seamBendVal)
+    }
+
     // Flat 18% flood on reveal for sides that called correctly
     if (phase === 'reveal' && lastRound) {
       if (lastRound.left.correct) {
@@ -82,7 +90,7 @@ export class GameRenderer {
       }
     }
 
-    // Header: Scores and Countdown
+    // Header: Scores and Countdown in 3u..17u
     this.renderHeader(ctx, width, u, state, timeRemainingMs)
 
     // Final Screen Overrides
@@ -91,11 +99,11 @@ export class GameRenderer {
       return
     }
 
-    // Center Moment Card
-    const cardW = Math.min(width * 0.42, u * 50)
-    const cardH = u * 27
+    // Center Moment Card: 36% of W, 19u..47u
+    const cardW = width * 0.36
+    const cardH = u * 28
     const cardCx = width / 2
-    const cardCy = u * 32
+    const cardCy = u * 33
     const isReveal = phase === 'reveal'
     const junieRead = isReveal ? readFor(reads, currentMoment) : null
 
@@ -112,19 +120,17 @@ export class GameRenderer {
       u,
     })
 
-    // Center Seam
-    const targetBend = phase === 'vote' ? seamBend(tally) : 0
-    const seamBendVal = reducedMotion ? targetBend : this.smoothBend(targetBend, nowMs)
-
+    // Center Seam from 47u (card bottom) to 100u (screen bottom)
     drawSeam(ctx, {
       cx: width / 2,
-      startY: u * 48,
-      endY: height - u * 4,
+      startY: u * 47,
+      endY: height,
       bend: seamBendVal,
       u,
+      halfWidth: width / 2,
     })
 
-    // Lower Half: Calls and Vote Bars
+    // Lower Half: Calls and Vote Bars in 51.5u..93u
     this.renderCallsAndVotes(ctx, width, u, state)
   }
 
@@ -136,32 +142,33 @@ export class GameRenderer {
     timeRemainingMs: number
   ): void {
     const { score, phase } = state
-    const topY = u * 12
+    const cy = u * 10
+    const margin = u * 4
 
     ctx.save()
 
-    // Left Score
+    // Left Score at left edge
     ctx.textAlign = 'left'
-    ctx.textBaseline = 'alphabetic'
+    ctx.textBaseline = 'middle'
     ctx.fillStyle = COLORS.text2
     ctx.font = `500 ${Math.round(u * 4)}px ${FONTS.display}`
-    ctx.fillText('LEFT', u * 5, topY - u * 2)
+    ctx.fillText('LEFT', margin, cy)
 
     ctx.fillStyle = COLORS.left
     ctx.font = `700 ${Math.round(u * SIZES_U.score)}px ${FONTS.display}`
-    ctx.fillText(String(score.left), u * 13, topY)
+    ctx.fillText(String(score.left), margin + u * 9, cy)
 
-    // Right Score
+    // Right Score at right edge
     ctx.textAlign = 'right'
     ctx.fillStyle = COLORS.text2
     ctx.font = `500 ${Math.round(u * 4)}px ${FONTS.display}`
-    ctx.fillText('RIGHT', width - u * 13, topY - u * 2)
+    ctx.fillText('RIGHT', width - margin, cy)
 
     ctx.fillStyle = COLORS.right
     ctx.font = `700 ${Math.round(u * SIZES_U.score)}px ${FONTS.display}`
-    ctx.fillText(String(score.right), width - u * 5, topY)
+    ctx.fillText(String(score.right), width - margin - u * 11, cy)
 
-    // Center Countdown
+    // Center Countdown: 14u type with whole glyph height on screen within 3u..17u
     let timeText = '0:10'
     let countdownScale = 1.0
 
@@ -181,10 +188,10 @@ export class GameRenderer {
     }
 
     ctx.save()
-    ctx.translate(width / 2, topY)
+    ctx.translate(width / 2, cy)
     ctx.scale(countdownScale, countdownScale)
     ctx.textAlign = 'center'
-    ctx.textBaseline = 'alphabetic'
+    ctx.textBaseline = 'middle'
     ctx.fillStyle = phase === 'vote' && timeRemainingMs <= 3000 ? COLORS.spike : COLORS.text
     ctx.font = `700 ${Math.round(u * SIZES_U.countdown)}px ${FONTS.display}`
     ctx.fillText(timeText, 0, 0)
@@ -200,31 +207,37 @@ export class GameRenderer {
     state: MatchState
   ): void {
     const { tally, currentMoment, phase, lastRound } = state
-    const startY = u * 54
-    const rowGap = u * 10
-    const keycapSize = u * 5.8
+    const startY = u * 51.5
+    const rowPitch = u * 10.5
+    const keycapSize = u * 7.5
+    const margin = u * 4
+    const labelGap = u * 1.5
+    const seamX = width / 2
+    const countWidth = u * 3.6
+
     const totalLeftVotes = tally.left.fight + tally.left.spike + tally.left.choke + tally.left.save
     const totalRightVotes = tally.right.fight + tally.right.spike + tally.right.choke + tally.right.save
 
     // Render Left Calls: A S D F
-    const leftMargin = u * 5
-    const leftBarWidth = width * 0.16
-
     LEFT_KEYS.forEach((key, index) => {
       const ending = LEFT_KEY_BINDINGS[key]
-      const y = startY + index * rowGap
+      const rowTop = startY + index * rowPitch
       const votes = tally.left[ending]
       const isCorrectEnding = ending === currentMoment.ending
       const isReveal = phase === 'reveal'
       const isLeftCorrectCall = isReveal && lastRound?.left.call === ending && lastRound.left.correct
 
-      // Keycap
-      drawKeycap(ctx, leftMargin + keycapSize / 2, y, keycapSize, key, 'left', isLeftCorrectCall, u)
+      // Keycap 7.5u square at outer edge
+      const keycapX = margin
+      const keycapY = rowTop + u * 1.25
+      drawKeycap(ctx, keycapX + keycapSize / 2, keycapY + keycapSize / 2, keycapSize, key, 'left', isLeftCorrectCall, u)
 
-      // Call label
+      // Call label at 4.2u next to keycap
+      const labelX = margin + keycapSize + labelGap
+      const labelY = rowTop + u * 0.8
       ctx.save()
       ctx.font = `500 ${Math.round(u * SIZES_U.calls)}px ${FONTS.display}`
-      ctx.textBaseline = 'middle'
+      ctx.textBaseline = 'top'
       ctx.textAlign = 'left'
 
       if (isReveal) {
@@ -233,34 +246,35 @@ export class GameRenderer {
         ctx.fillStyle = votes > 0 ? COLORS.text : COLORS.text2
       }
 
-      ctx.fillText(CALL_LABELS[ending], leftMargin + keycapSize + u * 2, y)
+      ctx.fillText(CALL_LABELS[ending], labelX, labelY)
       ctx.restore()
 
-      // Vote bar
-      const barX = width * 0.28
-      const barY = y - u * 1.8
-      drawVoteBar(ctx, barX, barY, leftBarWidth, u * 3.6, votes, totalLeftVotes, 'left', u)
+      // Vote bar on its own line under label, 1.6u tall, running to 4u before seam
+      const barY = rowTop + u * 6.0
+      const barTrackWidth = Math.max(u * 10, seamX - u * 4 - labelX - countWidth - u * 1.0)
+      drawVoteBar(ctx, labelX, barY, barTrackWidth, u * SIZES_U.barHeight, votes, totalLeftVotes, 'left', u)
     })
 
     // Render Right Calls: H J K L
-    const rightMargin = width - u * 5
-    const rightBarWidth = width * 0.16
-
     RIGHT_KEYS.forEach((key, index) => {
       const ending = RIGHT_KEY_BINDINGS[key]
-      const y = startY + index * rowGap
+      const rowTop = startY + index * rowPitch
       const votes = tally.right[ending]
       const isCorrectEnding = ending === currentMoment.ending
       const isReveal = phase === 'reveal'
       const isRightCorrectCall = isReveal && lastRound?.right.call === ending && lastRound.right.correct
 
-      // Keycap
-      drawKeycap(ctx, rightMargin - keycapSize / 2, y, keycapSize, key, 'right', isRightCorrectCall, u)
+      // Keycap 7.5u square at outer edge
+      const keycapX = width - margin - keycapSize
+      const keycapY = rowTop + u * 1.25
+      drawKeycap(ctx, keycapX + keycapSize / 2, keycapY + keycapSize / 2, keycapSize, key, 'right', isRightCorrectCall, u)
 
-      // Call label
+      // Call label at 4.2u next to keycap
+      const labelRightX = width - margin - keycapSize - labelGap
+      const labelY = rowTop + u * 0.8
       ctx.save()
       ctx.font = `500 ${Math.round(u * SIZES_U.calls)}px ${FONTS.display}`
-      ctx.textBaseline = 'middle'
+      ctx.textBaseline = 'top'
       ctx.textAlign = 'right'
 
       if (isReveal) {
@@ -269,13 +283,14 @@ export class GameRenderer {
         ctx.fillStyle = votes > 0 ? COLORS.text : COLORS.text2
       }
 
-      ctx.fillText(CALL_LABELS[ending], rightMargin - keycapSize - u * 2, y)
+      ctx.fillText(CALL_LABELS[ending], labelRightX, labelY)
       ctx.restore()
 
-      // Vote bar
-      const barX = width * 0.56
-      const barY = y - u * 1.8
-      drawVoteBar(ctx, barX, barY, rightBarWidth, u * 3.6, votes, totalRightVotes, 'right', u)
+      // Vote bar on its own line under label, 1.6u tall, running to 4u before seam
+      const barY = rowTop + u * 6.0
+      const barTrackWidth = Math.max(u * 10, labelRightX - (seamX + u * 4) - countWidth - u * 1.0)
+      const barTrackStartX = labelRightX - barTrackWidth
+      drawVoteBar(ctx, barTrackStartX, barY, barTrackWidth, u * SIZES_U.barHeight, votes, totalRightVotes, 'right', u)
     })
   }
 
@@ -315,10 +330,10 @@ export class GameRenderer {
     ctx.fillStyle = COLORS.text
     ctx.fillText(`${score.left} — ${score.right}`, cx, height * 0.52)
 
-    // Streaks
+    // Streaks (no middle dot)
     ctx.font = `500 ${Math.round(u * 4)}px ${FONTS.text}`
     ctx.fillStyle = COLORS.text2
-    ctx.fillText(`Best streak: Left ${bestStreak.left} • Right ${bestStreak.right}`, cx, height * 0.64)
+    ctx.fillText(`Best streak: Left ${bestStreak.left}   Right ${bestStreak.right}`, cx, height * 0.64)
 
     // Returning to attract note
     const returnSecs = Math.ceil(timeRemainingMs / 1000)
@@ -339,22 +354,42 @@ export class GameRenderer {
     reducedMotion: boolean
   ): void {
     const cx = width / 2
+    const leftCx = width / 4
+    const rightCx = (3 * width) / 4
 
     ctx.save()
 
-    // Title
-    ctx.font = `700 ${Math.round(u * 12)}px ${FONTS.display}`
+    // 1. Visibly split screen with 6% tint on each half
+    ctx.fillStyle = 'rgba(0, 212, 255, 0.06)'
+    ctx.fillRect(0, 0, cx, height)
+
+    ctx.fillStyle = 'rgba(255, 107, 107, 0.06)'
+    ctx.fillRect(cx, 0, cx, height)
+
+    // 2. Swaying seam between them
+    const seamBendAmount = reducedMotion ? 0 : Math.sin(nowMs / 800) * 0.45
+    drawSeam(ctx, {
+      cx,
+      startY: 0,
+      endY: height,
+      bend: seamBendAmount,
+      u,
+      halfWidth: cx,
+    })
+
+    // 3. "Clutch or Choke" at 12u centred at the top
+    ctx.font = `700 ${Math.round(u * SIZES_U.attractTitle)}px ${FONTS.display}`
     ctx.fillStyle = COLORS.text
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText('CLUTCH OR CHOKE', cx, height * 0.22)
+    ctx.fillText('CLUTCH OR CHOKE', cx, height * 0.16)
 
-    // Subtitle / instructions
-    ctx.font = `500 ${Math.round(u * 4.2)}px ${FONTS.text}`
+    // 4. One line at 3.6u: "Split the crowd. Call how the pro's clutch ends."
+    ctx.font = `500 ${Math.round(u * SIZES_U.attractSubtitle)}px ${FONTS.text}`
     ctx.fillStyle = COLORS.text2
-    ctx.fillText('Left side presses A S D F. Right side presses H J K L. Press any key to start.', cx, height * 0.34)
+    ctx.fillText("Split the crowd. Call how the pro's clutch ends.", cx, height * 0.26)
 
-    // Attract Keycap Wave
+    // 5. Each half shows its four keycaps at 9u in a row with "Left side" / "Right side" above them, lighting in turn
     const allKeys: { key: string; side: Side }[] = [
       { key: 'a', side: 'left' },
       { key: 's', side: 'left' },
@@ -367,31 +402,48 @@ export class GameRenderer {
     ]
 
     const activeIndex = reducedMotion ? -1 : Math.floor((nowMs / 250) % allKeys.length)
-    const keycapSize = u * 6.5
-    const totalKeycapsWidth = allKeys.length * (keycapSize + u * 2)
-    let keyX = cx - totalKeycapsWidth / 2 + keycapSize / 2
+    const keycapSize = u * SIZES_U.attractKeycap
+    const gap = u * 1.8
+    const groupW = 4 * keycapSize + 3 * gap
 
-    allKeys.forEach((item, idx) => {
-      const isLit = idx === activeIndex
-      drawKeycap(ctx, keyX, height * 0.52, keycapSize, item.key, item.side, isLit, u)
-      keyX += keycapSize + u * 2
-    })
-
-    // Swaying Seam
-    const seamBendAmount = reducedMotion ? 0 : Math.sin(nowMs / 800) * 0.45
-    drawSeam(ctx, {
-      cx,
-      startY: height * 0.62,
-      endY: height * 0.82,
-      bend: seamBendAmount,
-      u,
-    })
-
-    // Pack Status Indicator
-    const packText = isSamplePack ? 'Sample moments' : 'Pro moments from real matches'
-    ctx.font = `500 ${Math.round(u * 3)}px ${FONTS.text}`
-    ctx.fillStyle = COLORS.muted
+    // Left side header & keycaps
+    ctx.font = `500 ${Math.round(u * 4.0)}px ${FONTS.text}`
+    ctx.fillStyle = COLORS.left
     ctx.textAlign = 'center'
+    ctx.fillText('Left side', leftCx, height * 0.43)
+
+    const leftStartKeyX = leftCx - groupW / 2 + keycapSize / 2
+    for (let i = 0; i < 4; i++) {
+      const item = allKeys[i]
+      const isLit = i === activeIndex
+      const keyX = leftStartKeyX + i * (keycapSize + gap)
+      drawKeycap(ctx, keyX, height * 0.54, keycapSize, item.key, item.side, isLit, u)
+    }
+
+    // Right side header & keycaps
+    ctx.font = `500 ${Math.round(u * 4.0)}px ${FONTS.text}`
+    ctx.fillStyle = COLORS.right
+    ctx.textAlign = 'center'
+    ctx.fillText('Right side', rightCx, height * 0.43)
+
+    const rightStartKeyX = rightCx - groupW / 2 + keycapSize / 2
+    for (let i = 0; i < 4; i++) {
+      const item = allKeys[4 + i]
+      const isLit = 4 + i === activeIndex
+      const keyX = rightStartKeyX + i * (keycapSize + gap)
+      drawKeycap(ctx, keyX, height * 0.54, keycapSize, item.key, item.side, isLit, u)
+    }
+
+    // 6. "Press any key to start" at 3.6u near the bottom
+    ctx.font = `500 ${Math.round(u * SIZES_U.attractStart)}px ${FONTS.text}`
+    ctx.fillStyle = COLORS.text
+    ctx.textAlign = 'center'
+    ctx.fillText('Press any key to start', cx, height * 0.84)
+
+    // 7. "Sample moments" at 2.8u under it
+    const packText = isSamplePack ? 'Sample moments' : 'Pro moments from real matches'
+    ctx.font = `500 ${Math.round(u * SIZES_U.attractPack)}px ${FONTS.text}`
+    ctx.fillStyle = COLORS.muted
     ctx.fillText(packText, cx, height * 0.90)
 
     ctx.restore()

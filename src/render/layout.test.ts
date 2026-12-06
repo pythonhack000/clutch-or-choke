@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest'
+import {
+  computeAttractLayout,
+  computeMatchLayout,
+  getMatchVisualRectangles,
+  rectsOverlap,
+  type Rect,
+} from './layout'
+import { CALL_LABELS, SIZES_U } from './tokens'
+
+describe('Layout Module (src/render/layout.ts)', () => {
+  const resolutions = [
+    { name: '1080p (16:9)', width: 1920, height: 1080 },
+    { name: '900p (16:9)', width: 1600, height: 900 },
+    { name: '1050p (16:10)', width: 1680, height: 1050 },
+  ]
+
+  for (const { name, width, height } of resolutions) {
+    describe(`Resolution: ${name} (${width}x${height})`, () => {
+      it('calculates exact proportional geometry for match screen', () => {
+        const layout = computeMatchLayout(width, height)
+        const u = height / 100
+
+        // 1. Top bar: 3u..17u
+        expect(layout.topBar.bounds.y).toBeCloseTo(3 * u)
+        expect(layout.topBar.bounds.height).toBeCloseTo(14 * u)
+        expect(layout.topBar.countdown.height).toBeCloseTo(14 * u)
+        expect(layout.topBar.countdown.x + layout.topBar.countdown.width / 2).toBeCloseTo(width / 2)
+
+        // 2. Moment card: centred, 36% of W, 19u..47u
+        expect(layout.card.bounds.width).toBeCloseTo(0.36 * width)
+        expect(layout.card.bounds.height).toBeCloseTo(28 * u)
+        expect(layout.card.bounds.y).toBeCloseTo(19 * u)
+        expect(layout.card.bounds.x).toBeCloseTo((width - 0.36 * width) / 2)
+
+        // 3. Fact chips in 2x2 grid inside card
+        const [c00, c01, c10, c11] = layout.card.chips
+        // Chips are within card boundaries
+        for (const chip of [c00, c01, c10, c11]) {
+          expect(chip.x).toBeGreaterThanOrEqual(layout.card.bounds.x)
+          expect(chip.x + chip.width).toBeLessThanOrEqual(layout.card.bounds.x + layout.card.bounds.width)
+          expect(chip.y).toBeGreaterThanOrEqual(layout.card.bounds.y)
+          expect(chip.y + chip.height).toBeLessThanOrEqual(layout.card.bounds.y + layout.card.bounds.height)
+        }
+        // Chips do not overlap each other
+        expect(rectsOverlap(c00, c01)).toBe(false)
+        expect(rectsOverlap(c00, c10)).toBe(false)
+        expect(rectsOverlap(c01, c11)).toBe(false)
+        expect(rectsOverlap(c10, c11)).toBe(false)
+
+        // Schematic is below chips
+        expect(layout.card.schematic.y).toBeGreaterThanOrEqual(c10.y + c10.height)
+        expect(layout.card.schematic.y + layout.card.schematic.height).toBeLessThanOrEqual(
+          layout.card.bounds.y + layout.card.bounds.height
+        )
+
+        // 4. Calls: 4 rows in 51u..93u with 7.5u keycaps, 1.6u bars
+        expect(layout.calls.left).toHaveLength(4)
+        expect(layout.calls.right).toHaveLength(4)
+
+        for (const row of layout.calls.left) {
+          expect(row.keycap.width).toBeCloseTo(7.5 * u)
+          expect(row.keycap.height).toBeCloseTo(7.5 * u)
+          expect(row.bar.height).toBeCloseTo(1.6 * u)
+          expect(row.label.x).toBeGreaterThanOrEqual(row.keycap.x + row.keycap.width)
+          // Bar is on its own line under label
+          expect(row.bar.y).toBeGreaterThanOrEqual(row.label.y + row.label.height)
+          // Bar ends before seam (at least 4u margin)
+          expect(row.bar.x + row.bar.width).toBeLessThanOrEqual(width / 2 - 4 * u)
+          expect(row.count.x + row.count.width).toBeLessThanOrEqual(width / 2 - 4 * u)
+        }
+
+        for (const row of layout.calls.right) {
+          expect(row.keycap.width).toBeCloseTo(7.5 * u)
+          expect(row.keycap.height).toBeCloseTo(7.5 * u)
+          expect(row.bar.height).toBeCloseTo(1.6 * u)
+          expect(row.keycap.x).toBeGreaterThanOrEqual(row.label.x + row.label.width)
+          // Bar is on its own line under label
+          expect(row.bar.y).toBeGreaterThanOrEqual(row.label.y + row.label.height)
+          // Bar starts after seam (at least 4u margin)
+          expect(row.bar.x).toBeGreaterThanOrEqual(width / 2 + 4 * u)
+          expect(row.count.x).toBeGreaterThanOrEqual(width / 2 + 4 * u)
+        }
+
+        // 5. Seam at rest: 47u..100u, width 0.8u
+        expect(layout.seam.restBounds.y).toBeCloseTo(47 * u)
+        expect(layout.seam.restBounds.height).toBeCloseTo(53 * u)
+        expect(layout.seam.restBounds.width).toBeCloseTo(0.8 * u)
+        expect(layout.seam.restBounds.x + layout.seam.restBounds.width / 2).toBeCloseTo(width / 2)
+      })
+
+      it('ensures NO rectangles overlap on the match screen', () => {
+        const layout = computeMatchLayout(width, height)
+        const rects = getMatchVisualRectangles(layout)
+
+        // Pairwise collision check across all visual elements
+        for (let i = 0; i < rects.length; i++) {
+          for (let j = i + 1; j < rects.length; j++) {
+            const r1 = rects[i]
+            const r2 = rects[j]
+
+            const overlaps = rectsOverlap(r1, r2)
+            if (overlaps) {
+              throw new Error(
+                `Overlap detected between "${r1.id}" (${JSON.stringify(r1)}) and "${r2.id}" (${JSON.stringify(r2)}) at ${name}`
+              )
+            }
+            expect(overlaps).toBe(false)
+          }
+        }
+      })
+
+      it('ensures NO text or keycaps overlap on the attract screen', () => {
+        const layout = computeAttractLayout(width, height)
+        const attractRects: { id: string; rect: Rect }[] = [
+          { id: 'title', rect: layout.title },
+          { id: 'subtitle', rect: layout.subtitle },
+          { id: 'leftHeader', rect: layout.leftHeader },
+          { id: 'rightHeader', rect: layout.rightHeader },
+          ...layout.leftKeycaps.map((k, i) => ({ id: `leftKey_${i}`, rect: k })),
+          ...layout.rightKeycaps.map((k, i) => ({ id: `rightKey_${i}`, rect: k })),
+          { id: 'startPrompt', rect: layout.startPrompt },
+          { id: 'packStatus', rect: layout.packStatus },
+        ]
+
+        for (let i = 0; i < attractRects.length; i++) {
+          for (let j = i + 1; j < attractRects.length; j++) {
+            const r1 = attractRects[i]
+            const r2 = attractRects[j]
+
+            const overlaps = rectsOverlap(r1.rect, r2.rect)
+            if (overlaps) {
+              throw new Error(
+                `Overlap detected on attract screen between "${r1.id}" and "${r2.id}" at ${name}`
+              )
+            }
+            expect(overlaps).toBe(false)
+          }
+        }
+      })
+    })
+  }
+
+  describe('Copy and Sizing Tokens verification', () => {
+    it('sets the fourth call label to "Saves" on both sides', () => {
+      expect(CALL_LABELS.save).toBe('Saves')
+    })
+
+    it('sets exact sizing tokens as specified in Task 12', () => {
+      expect(SIZES_U.countdown).toBe(14)
+      expect(SIZES_U.score).toBe(12)
+      expect(SIZES_U.calls).toBe(4.2)
+      expect(SIZES_U.keycap).toBe(7.5)
+      expect(SIZES_U.keycapLetter).toBe(4.5)
+      expect(SIZES_U.barHeight).toBe(1.6)
+      expect(SIZES_U.schematicDotRadius).toBe(1.8)
+      expect(SIZES_U.seamWidth).toBe(0.8)
+      expect(SIZES_U.revealEnding).toBe(7.0)
+      expect(SIZES_U.revealJunieRead).toBe(2.8)
+    })
+  })
+})

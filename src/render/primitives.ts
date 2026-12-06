@@ -158,7 +158,7 @@ export function drawDotSchematic(
   u: number
 ): void {
   ctx.save()
-  const dotR = Math.max(3, u * 1.0)
+  const dotR = Math.max(2, u * 1.8)
   const spreadX = u * 7
   const spreadY = u * 3.5
 

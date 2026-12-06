@@ -1,5 +1,9 @@
 import type { Ending } from '../game/moment'
 
+export type { Ending }
+
+export const ENDINGS_ORDER: readonly Ending[] = ['fight', 'spike', 'choke', 'save']
+
 export const COLORS = {
   night: '#0A0E14',
   raised: '#111820',
@@ -12,6 +16,7 @@ export const COLORS = {
   spike: '#E2B55A',
   floodLeft: 'rgba(0, 212, 255, 0.18)',
   floodRight: 'rgba(255, 107, 107, 0.18)',
+  seam: 'rgba(174, 203, 235, 0.45)',
 } as const
 
 export const FONTS = {
@@ -23,18 +28,30 @@ export const FONTS = {
  * Base sizing in units of `u = height / 100`
  */
 export const SIZES_U = {
-  countdown: 22,
+  countdown: 14,
   score: 12,
-  calls: 5,
+  calls: 4.2,
+  keycap: 7.5,
+  keycapLetter: 4.5,
+  barHeight: 1.6,
   momentFacts: 4,
+  schematicDotRadius: 1.8,
+  revealEnding: 7.0,
+  revealJunieRead: 2.8,
   notes: 2.8,
+  seamWidth: 0.8,
+  attractTitle: 12.0,
+  attractSubtitle: 3.6,
+  attractKeycap: 9.0,
+  attractStart: 3.6,
+  attractPack: 2.8,
 } as const
 
 export const CALL_LABELS: Record<Ending, string> = {
   fight: 'Wins the fight',
   spike: 'Spike decides',
   choke: 'Goes down',
-  save: 'Saves, gives up the round',
+  save: 'Saves',
 } as const
 
 export const REVEAL_LABELS: Record<Ending, string> = {

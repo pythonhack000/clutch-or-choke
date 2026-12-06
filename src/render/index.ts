@@ -1,5 +1,6 @@
 export * from './canvas'
 export * from './card'
+export * from './layout'
 export * from './primitives'
 export * from './renderer'
 export * from './seam'

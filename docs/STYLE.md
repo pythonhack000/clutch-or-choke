@@ -43,8 +43,7 @@ The flood on reveal is a flat fill of the side colour at 18% opacity.
 
 ## Copy
 
-- Calls (same on both sides): "Wins the fight", "Spike decides", "Goes down", "Saves, gives up the
-  round".
+- Calls (same on both sides): "Wins the fight", "Spike decides", "Goes down", "Saves".
 - Moment card facts: "1 vs 3", "Spike planted" or "Spike not planted", "0:28 left", map name.
 - Reveal: "He won the fight" style is not allowed (no player names, no gender): "Won the fight",
   "The spike decided", "Went down", "Saved".
