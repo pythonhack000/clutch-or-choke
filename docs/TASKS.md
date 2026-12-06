@@ -184,3 +184,24 @@ The side whose call matches the real ending scores a point. A match is 5 moments
       N of M" while a pro run exists. The operator clear (Ctrl+Shift+R) keeps the pro run.
     - Add the new rectangles (pro score, pro line on the card, final lines) to the layout overlap
       tests at 1920x1080, 1600x900 and 1680x1050. README "Running at a booth" gets the pro steps.
+16. **Best crews today.** Individual players cannot be told apart on one shared keyboard, so the
+    board ranks crews: the side that wins a match names itself.
+    - Pure logic in `src/board/crews.ts` with tests: `CrewEntry = {name: string (1-3 chars A-Z or
+      0-9), side: 'left' | 'right', correct: number (0..5), beatPro: boolean, at: number}`;
+      `topCrewsToday(entries, dayKey, limit = 5)` sorted by `correct` descending, then by `beatPro`
+      first, then by the earlier `at`; entries from other days are ignored.
+    - After the final screen of a match with a winner (not a draw, and not a pro recording), a
+      "Name your crew" screen in the winning side's colour: "Left side won. Type a crew name" at 5u,
+      three letter slots at 9u, "Enter to save" at 2.8u. Letters A-Z and digits 0-9, Backspace,
+      Enter. Any other key is ignored. It saves after Enter, or after 10 s without a key press it
+      returns to attract without saving (no "???" entries). Vote keys are ordinary letters here.
+      Keep the flow pure in `src/game/flow.ts` with tests for: draw skips it; Enter saves; timeout
+      saves nothing; a pro recording never shows it.
+    - Persist entries next to the tally (IndexedDB, BroadcastChannel "clutch-or-choke-scores").
+      Ctrl+Shift+R clears today's crews with the tally; the pro run stays.
+    - board.html: a "Best crews today" list between the halves and the footer: rank, crew name,
+      "4 of 5" in tabular figures, the side's colour on the name, and "beat the pro" in muted text
+      when true. At most 5 rows, at 4u, sentence case, no cards or badges, following docs/STYLE.md.
+      Hidden when there are no entries.
+    - Add the crew screen rectangles to the layout overlap tests at 1920x1080, 1600x900 and
+      1680x1050. README "Running at a booth" mentions the crew names.
