@@ -5,7 +5,15 @@ import '@fontsource/big-shoulders-text/700'
 import './board.css'
 
 import { getDayKey, type DayScores } from './scores'
-import { loadDayScores, loadProRun, subscribeToProRun, subscribeToScores } from './storage'
+import {
+  loadDayScores,
+  loadProRun,
+  loadTopCrews,
+  subscribeToCrews,
+  subscribeToProRun,
+  subscribeToScores,
+} from './storage'
+import { topCrewsToday, type CrewEntry } from './crews'
 import { registerServiceWorker } from '../sw-register'
 import type { ProRun } from '../game/pro'
 
@@ -17,6 +25,16 @@ export interface BoardElements {
   proBanner?: HTMLElement | null
   proTitle?: HTMLElement | null
   proCount?: HTMLElement | null
+  crewsSection?: HTMLElement | null
+  crewsList?: HTMLElement | null
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
 }
 
 export function queryBoardElements(): BoardElements | null {
@@ -27,18 +45,31 @@ export function queryBoardElements(): BoardElements | null {
   const proBanner = document.querySelector<HTMLElement>('#pro-banner')
   const proTitle = document.querySelector<HTMLElement>('#pro-title')
   const proCount = document.querySelector<HTMLElement>('#pro-count')
+  const crewsSection = document.querySelector<HTMLElement>('#crews-section')
+  const crewsList = document.querySelector<HTMLElement>('#crews-list')
 
   if (!leftScore || !rightScore || !bestStreak || !dayLabel) {
     return null
   }
 
-  return { leftScore, rightScore, bestStreak, dayLabel, proBanner, proTitle, proCount }
+  return {
+    leftScore,
+    rightScore,
+    bestStreak,
+    dayLabel,
+    proBanner,
+    proTitle,
+    proCount,
+    crewsSection,
+    crewsList,
+  }
 }
 
 export function renderBoard(
   scores: DayScores,
   elements: BoardElements,
-  proRun: ProRun | null = null
+  proRun: ProRun | null = null,
+  crews: readonly CrewEntry[] = []
 ): void {
   elements.leftScore.textContent = String(scores.leftWins)
   elements.rightScore.textContent = String(scores.rightWins)
@@ -54,6 +85,25 @@ export function renderBoard(
       elements.proBanner.style.display = 'none'
     }
   }
+
+  if (elements.crewsSection && elements.crewsList) {
+    if (crews && crews.length > 0) {
+      elements.crewsSection.style.display = 'block'
+      elements.crewsList.innerHTML = crews
+        .slice(0, 5)
+        .map((crew, index) => {
+          const sideClass = crew.side === 'left' ? 'crew-name-left' : 'crew-name-right'
+          const beatProHtml = crew.beatPro
+            ? '<span class="crew-beat-pro">beat the pro</span>'
+            : ''
+          return `<li class="crew-item"><span class="crew-rank">${index + 1}.</span><span class="crew-name ${sideClass}">${escapeHtml(crew.name)}</span><span class="crew-score">${crew.correct} of 5</span>${beatProHtml}</li>`
+        })
+        .join('')
+    } else {
+      elements.crewsSection.style.display = 'none'
+      elements.crewsList.innerHTML = ''
+    }
+  }
 }
 
 export async function initBoard(): Promise<{ destroy: () => void }> {
@@ -65,18 +115,24 @@ export async function initBoard(): Promise<{ destroy: () => void }> {
   let currentDayKey = getDayKey(new Date())
   let currentScores = await loadDayScores(currentDayKey)
   let currentProRun = await loadProRun()
-  renderBoard(currentScores, elements, currentProRun)
+  let currentCrews = await loadTopCrews(currentDayKey)
+  renderBoard(currentScores, elements, currentProRun, currentCrews)
 
   const unsubscribeScores = subscribeToScores((updatedScores) => {
     if (updatedScores.dayKey === currentDayKey) {
       currentScores = updatedScores
-      renderBoard(currentScores, elements, currentProRun)
+      renderBoard(currentScores, elements, currentProRun, currentCrews)
     }
   })
 
   const unsubscribePro = subscribeToProRun((proRun) => {
     currentProRun = proRun
-    renderBoard(currentScores, elements, currentProRun)
+    renderBoard(currentScores, elements, currentProRun, currentCrews)
+  })
+
+  const unsubscribeCrews = subscribeToCrews((updatedCrews) => {
+    currentCrews = topCrewsToday(updatedCrews, currentDayKey)
+    renderBoard(currentScores, elements, currentProRun, currentCrews)
   })
 
   // Periodically check for midnight day rollover (every 30 seconds)
@@ -85,7 +141,8 @@ export async function initBoard(): Promise<{ destroy: () => void }> {
     if (nowDayKey !== currentDayKey) {
       currentDayKey = nowDayKey
       currentScores = await loadDayScores(currentDayKey)
-      renderBoard(currentScores, elements, currentProRun)
+      currentCrews = await loadTopCrews(currentDayKey)
+      renderBoard(currentScores, elements, currentProRun, currentCrews)
     }
   }, 30000)
 
@@ -93,6 +150,7 @@ export async function initBoard(): Promise<{ destroy: () => void }> {
     destroy: () => {
       unsubscribeScores()
       unsubscribePro()
+      unsubscribeCrews()
       window.clearInterval(intervalId)
     },
   }

@@ -83,6 +83,15 @@ export interface AttractLayout {
   }
 }
 
+export interface CrewNameLayout {
+  readonly width: number
+  readonly height: number
+  readonly u: number
+  readonly title: Rect
+  readonly slots: readonly [Rect, Rect, Rect]
+  readonly prompt: Rect
+}
+
 /**
  * Checks whether two rectangles strictly overlap in 2D space.
  * Touching edges (e.g. r1.x + r1.width === r2.x) do not count as overlap.
@@ -619,5 +628,52 @@ export function computeAttractLayout(width: number, height: number): AttractLayo
       restBounds,
       sweptBounds,
     },
+  }
+}
+
+/**
+ * Computes exact layout for "Name your crew" screen for any viewport width and height:
+ * - "Left side won. Type a crew name" at 5u
+ * - Three letter slots at 9u
+ * - "Enter to save" at 2.8u
+ */
+export function computeCrewNameLayout(width: number, height: number): CrewNameLayout {
+  const u = height / 100
+  const cx = width / 2
+
+  const titleW = estimateTextWidth('Left side won. Type a crew name', 5 * u)
+  const title: Rect = {
+    x: cx - titleW / 2,
+    y: 28 * u,
+    width: titleW,
+    height: 6 * u,
+  }
+
+  const slotSize = 9 * u
+  const slotGap = 2 * u
+  const totalSlotsW = 3 * slotSize + 2 * slotGap
+  const slotsStartX = cx - totalSlotsW / 2
+
+  const slots: readonly [Rect, Rect, Rect] = [
+    { x: slotsStartX + 0 * (slotSize + slotGap), y: 44 * u, width: slotSize, height: slotSize },
+    { x: slotsStartX + 1 * (slotSize + slotGap), y: 44 * u, width: slotSize, height: slotSize },
+    { x: slotsStartX + 2 * (slotSize + slotGap), y: 44 * u, width: slotSize, height: slotSize },
+  ]
+
+  const promptW = estimateTextWidth('Enter to save', 2.8 * u)
+  const prompt: Rect = {
+    x: cx - promptW / 2,
+    y: 62 * u,
+    width: promptW,
+    height: 3.5 * u,
+  }
+
+  return {
+    width,
+    height,
+    u,
+    title,
+    slots,
+    prompt,
   }
 }

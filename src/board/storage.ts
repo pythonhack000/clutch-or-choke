@@ -7,16 +7,19 @@ import {
   type MatchOutcome,
 } from './scores'
 import type { ProRun } from '../game/pro'
+import { topCrewsToday, type CrewEntry } from './crews'
 
 export const SCORES_CHANNEL_NAME = 'clutch-or-choke-scores'
 export const SCORES_DB_NAME = 'clutch-or-choke-scores'
 export const SCORES_STORE_NAME = 'scores'
 export const PRO_RUN_KEY = 'pro_run_data'
+export const CREWS_STORE_KEY_PREFIX = 'crews_'
 
 export interface ScoresMessage {
-  readonly type: 'scores-updated' | 'request-scores' | 'pro-run-updated'
+  readonly type: 'scores-updated' | 'request-scores' | 'pro-run-updated' | 'crews-updated'
   readonly scores?: DayScores
   readonly proRun?: ProRun | null
+  readonly crews?: readonly CrewEntry[]
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null
@@ -173,6 +176,24 @@ export function broadcastProRun(proRun: ProRun | null): void {
 }
 
 /**
+ * Broadcasts crew entries updates to any listening windows/tabs.
+ */
+export function broadcastCrews(crews: readonly CrewEntry[]): void {
+  const channel = getScoresChannel()
+  if (!channel) return
+
+  try {
+    const message: ScoresMessage = {
+      type: 'crews-updated',
+      crews,
+    }
+    channel.postMessage(message)
+  } catch {
+    // Ignore channel communication errors
+  }
+}
+
+/**
  * Subscribes to live score updates on the BroadcastChannel.
  * Returns an unsubscribe callback.
  */
@@ -208,6 +229,29 @@ export function subscribeToProRun(
   const listener = (event: MessageEvent<ScoresMessage>) => {
     if (event.data && event.data.type === 'pro-run-updated') {
       onProRun(event.data.proRun ?? null)
+    }
+  }
+
+  channel.addEventListener('message', listener)
+
+  return () => {
+    channel.removeEventListener('message', listener)
+  }
+}
+
+/**
+ * Subscribes to live crew entries updates on the BroadcastChannel.
+ * Returns an unsubscribe callback.
+ */
+export function subscribeToCrews(
+  onCrews: (crews: readonly CrewEntry[]) => void
+): () => void {
+  const channel = getScoresChannel()
+  if (!channel) return () => {}
+
+  const listener = (event: MessageEvent<ScoresMessage>) => {
+    if (event.data && event.data.type === 'crews-updated') {
+      onCrews(event.data.crews ?? [])
     }
   }
 
@@ -291,6 +335,101 @@ export async function clearProRun(): Promise<void> {
 }
 
 /**
+ * Loads all crew entries for the given day key from IndexedDB.
+ */
+export async function loadCrewEntries(
+  dayKey: string = getDayKey(new Date())
+): Promise<CrewEntry[]> {
+  const db = await openScoresDb()
+  if (!db) return []
+
+  const key = `${CREWS_STORE_KEY_PREFIX}${dayKey}`
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(SCORES_STORE_NAME, 'readonly')
+      const store = tx.objectStore(SCORES_STORE_NAME)
+      const req = store.get(key)
+
+      req.onsuccess = () => {
+        if (req.result && Array.isArray((req.result as { entries?: CrewEntry[] }).entries)) {
+          resolve((req.result as { entries: CrewEntry[] }).entries)
+        } else {
+          resolve([])
+        }
+      }
+
+      req.onerror = () => resolve([])
+    } catch {
+      resolve([])
+    }
+  })
+}
+
+/**
+ * Loads top ranked crews today.
+ */
+export async function loadTopCrews(
+  dayKey: string = getDayKey(new Date()),
+  limit: number = 5
+): Promise<CrewEntry[]> {
+  const entries = await loadCrewEntries(dayKey)
+  return topCrewsToday(entries, dayKey, limit)
+}
+
+/**
+ * Saves a new crew entry for today and broadcasts updated top crews.
+ */
+export async function saveCrewEntry(entry: CrewEntry): Promise<void> {
+  const dayKey = getDayKey(entry.at)
+  const currentEntries = await loadCrewEntries(dayKey)
+  const updatedEntries = [...currentEntries, entry]
+
+  const db = await openScoresDb()
+  if (db) {
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(SCORES_STORE_NAME, 'readwrite')
+        const store = tx.objectStore(SCORES_STORE_NAME)
+        const key = `${CREWS_STORE_KEY_PREFIX}${dayKey}`
+        const req = store.put({ dayKey: key, entries: updatedEntries })
+
+        req.onsuccess = () => resolve()
+        req.onerror = () => resolve()
+      } catch {
+        resolve()
+      }
+    })
+  }
+
+  broadcastCrews(topCrewsToday(updatedEntries, dayKey))
+}
+
+/**
+ * Clears today's crew entries in IndexedDB and broadcasts empty crews.
+ */
+export async function clearTodayCrews(
+  dayKey: string = getDayKey(new Date())
+): Promise<void> {
+  const db = await openScoresDb()
+  const key = `${CREWS_STORE_KEY_PREFIX}${dayKey}`
+  if (db) {
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(SCORES_STORE_NAME, 'readwrite')
+        const store = tx.objectStore(SCORES_STORE_NAME)
+        const req = store.delete(key)
+
+        req.onsuccess = () => resolve()
+        req.onerror = () => resolve()
+      } catch {
+        resolve()
+      }
+    })
+  }
+  broadcastCrews([])
+}
+
+/**
  * Records a match outcome in IndexedDB and broadcasts the updated scores.
  */
 export async function recordMatchResult(
@@ -306,7 +445,8 @@ export async function recordMatchResult(
 }
 
 /**
- * Clears today's scores in IndexedDB and broadcasts the cleared scores.
+ * Clears today's scores and crews in IndexedDB and broadcasts the cleared state.
+ * The active pro run is preserved.
  */
 export async function clearTodayScores(
   dayKey: string = getDayKey(new Date()),
@@ -314,6 +454,7 @@ export async function clearTodayScores(
 ): Promise<DayScores> {
   const cleared = clearDayScores(dayKey, nowMs)
   await saveDayScores(cleared)
+  await clearTodayCrews(dayKey)
   broadcastScores(cleared)
   return cleared
 }

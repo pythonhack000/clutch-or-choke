@@ -29,9 +29,11 @@ import {
   clearTodayScores,
   loadProRun,
   recordMatchResult,
+  saveCrewEntry,
   saveProRun,
   subscribeToProRun,
 } from './board/storage'
+import type { CrewEntry } from './board/crews'
 import { registerServiceWorker } from './sw-register'
 
 export interface LoadedMoments {
@@ -89,6 +91,7 @@ export function initGame(
   let animationFrameId: number | null = null
   let matchRecorded = false
   let lastSavedProRun = flow.proRun
+  let lastSavedCrew: CrewEntry | null = null
 
   // Load existing pro run from storage
   loadProRun()
@@ -199,6 +202,14 @@ export function initGame(
       })
     }
 
+    // If crew name was saved
+    if (flow.pendingCrewSave && flow.pendingCrewSave !== lastSavedCrew) {
+      lastSavedCrew = flow.pendingCrewSave
+      saveCrewEntry(flow.pendingCrewSave).catch((err) => {
+        console.error('Failed to save crew entry:', err)
+      })
+    }
+
     const nextTally = flow.match?.tally
     if (prevTally && nextTally && totalVotes(nextTally) > totalVotes(prevTally)) {
       sfx.playVote(nowMs)
@@ -217,6 +228,13 @@ export function initGame(
       lastSavedProRun = flow.proRun
       saveProRun(flow.proRun).catch((err) => {
         console.error('Failed to save pro run:', err)
+      })
+    }
+
+    if (flow.pendingCrewSave && flow.pendingCrewSave !== lastSavedCrew) {
+      lastSavedCrew = flow.pendingCrewSave
+      saveCrewEntry(flow.pendingCrewSave).catch((err) => {
+        console.error('Failed to save crew entry:', err)
       })
     }
 
@@ -244,6 +262,7 @@ export function initGame(
       state: flow.match,
       proRecording: flow.proRecording,
       proRun: flow.proRun,
+      crewEntry: flow.crewEntry,
       reads: loaded.reads,
       isAttract: flow.screen === 'attract',
       isSamplePack: loaded.isSamplePack,

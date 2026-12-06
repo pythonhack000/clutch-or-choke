@@ -42,7 +42,7 @@ h2 {
 
 .board {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr auto auto;
   height: 100vh;
   padding: calc(4 * var(--u)) calc(6 * var(--u));
 }
@@ -154,4 +154,68 @@ h2 {
   font-weight: 700;
   font-size: calc(4.4 * var(--u));
   color: var(--color-text);
+}
+
+.board-crews {
+  margin: calc(1.5 * var(--u)) 0;
+}
+
+.crews-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(3.6 * var(--u));
+  color: var(--color-muted);
+  text-transform: none;
+  margin-bottom: calc(0.8 * var(--u));
+}
+
+.crews-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.6 * var(--u));
+}
+
+.crew-item {
+  display: flex;
+  align-items: baseline;
+  gap: calc(2 * var(--u));
+  font-size: calc(4 * var(--u));
+}
+
+.crew-rank {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--color-text-2);
+  min-width: calc(3 * var(--u));
+  font-variant-numeric: tabular-nums;
+}
+
+.crew-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.crew-name-left {
+  color: var(--color-left);
+}
+
+.crew-name-right {
+  color: var(--color-right);
+}
+
+.crew-score {
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.crew-beat-pro {
+  font-family: var(--font-text);
+  font-size: calc(3.2 * var(--u));
+  color: var(--color-muted);
 }

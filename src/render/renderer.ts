@@ -1,4 +1,5 @@
 import type { MatchState } from '../game/match'
+import type { CrewEntryState } from '../game/flow'
 import type { ProRecordingState, ProRun } from '../game/pro'
 import { formatProComparison, proRunningScore, proScore } from '../game/pro'
 import type { Read } from '../game/read'
@@ -13,6 +14,7 @@ import {
   type Side,
 } from '../game/tuning'
 import { drawMomentCard } from './card'
+import { computeCrewNameLayout } from './layout'
 import {
   drawBackground,
   drawKeycap,
@@ -27,6 +29,7 @@ export interface RenderOptions {
   readonly state: MatchState | null
   readonly proRecording?: ProRecordingState | null
   readonly proRun?: ProRun | null
+  readonly crewEntry?: CrewEntryState | null
   readonly reads?: readonly Read[]
   readonly isAttract?: boolean
   readonly isSamplePack?: boolean
@@ -52,6 +55,7 @@ export class GameRenderer {
       state,
       proRecording = null,
       proRun = null,
+      crewEntry = null,
       reads = [],
       isAttract = false,
       isSamplePack = false,
@@ -66,8 +70,10 @@ export class GameRenderer {
     // 1. Background
     drawBackground(ctx, width, height)
 
-    // 2. Pro Recording Screen, Attract Screen or Match Screens
-    if (proRecording) {
+    // 2. Crew Name Screen, Pro Recording Screen, Attract Screen or Match Screens
+    if (crewEntry) {
+      this.renderCrewNameScreen(ctx, width, height, u, crewEntry)
+    } else if (proRecording) {
       this.renderProRecordingScreen(ctx, width, u, proRecording, reducedMotion)
     } else if (isAttract || !state) {
       this.renderAttractScreen(ctx, width, height, u, nowMs, isSamplePack, reducedMotion, proRun)
@@ -648,6 +654,59 @@ export class GameRenderer {
         ctx.restore()
       })
     }
+
+    ctx.restore()
+  }
+
+  private renderCrewNameScreen(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    u: number,
+    crewEntry: CrewEntryState
+  ): void {
+    const layout = computeCrewNameLayout(width, height)
+    const sideColor = crewEntry.side === 'left' ? COLORS.left : COLORS.right
+    const sideName = crewEntry.side === 'left' ? 'Left' : 'Right'
+
+    ctx.save()
+
+    // 1. Title: "Left side won. Type a crew name" at 5u in winning side's colour
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = sideColor
+    ctx.font = `500 ${Math.round(5 * u)}px ${FONTS.text}`
+    const titleText = `${sideName} side won. Type a crew name`
+    ctx.fillText(titleText, width / 2, layout.title.y + layout.title.height / 2)
+
+    // 2. Three letter slots at 9u
+    for (let i = 0; i < 3; i++) {
+      const slot = layout.slots[i]
+      const char = crewEntry.name[i] ?? ''
+      const isSlotActive = i === crewEntry.name.length
+
+      // Slot background
+      ctx.fillStyle = COLORS.raised
+      roundedRect(ctx, slot.x, slot.y, slot.width, slot.height, Math.max(4, u * 1.2))
+      ctx.fill()
+
+      // Slot border
+      ctx.strokeStyle = char || isSlotActive ? sideColor : COLORS.hairline
+      ctx.lineWidth = Math.max(1.5, u * 0.25)
+      ctx.stroke()
+
+      // Slot character
+      if (char) {
+        ctx.fillStyle = sideColor
+        ctx.font = `700 ${Math.round(9 * u)}px ${FONTS.display}`
+        ctx.fillText(char, slot.x + slot.width / 2, slot.y + slot.height / 2 + u * 0.4)
+      }
+    }
+
+    // 3. Prompt: "Enter to save" at 2.8u
+    ctx.fillStyle = COLORS.text2
+    ctx.font = `500 ${Math.round(2.8 * u)}px ${FONTS.text}`
+    ctx.fillText('Enter to save', width / 2, layout.prompt.y + layout.prompt.height / 2)
 
     ctx.restore()
   }

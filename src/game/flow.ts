@@ -3,17 +3,31 @@ import { createMatch, keyPress, tick, type MatchState } from './match'
 import {
   createProRecording,
   proPress,
+  proScore,
   tickProRecording,
   type ProRecordingState,
   type ProRun,
 } from './pro'
+import { CREW_NAME_MAX_LENGTH, CREW_NAME_TIMEOUT_MS } from './tuning'
+import type { CrewEntry } from '../board/crews'
 
-export type FlowScreen = 'attract' | 'match' | 'pro_recording'
+export type FlowScreen = 'attract' | 'match' | 'pro_recording' | 'crew_name'
+
+export interface CrewEntryState {
+  readonly side: 'left' | 'right'
+  readonly name: string
+  readonly correct: number
+  readonly beatPro: boolean
+  readonly phaseStartedAtMs: number
+  readonly lastInteractionMs: number
+}
 
 export interface FlowState {
   readonly screen: FlowScreen
   readonly match: MatchState | null
   readonly proRecording: ProRecordingState | null
+  readonly crewEntry: CrewEntryState | null
+  readonly pendingCrewSave: CrewEntry | null
   readonly proRun: ProRun | null
   readonly nowMs: number
   readonly operatorConfirm?: boolean
@@ -31,6 +45,8 @@ export function createFlow(
     screen: 'attract',
     match: null,
     proRecording: null,
+    crewEntry: null,
+    pendingCrewSave: null,
     proRun: initialProRun,
     nowMs: initialNowMs,
     operatorConfirm: false,
@@ -83,6 +99,8 @@ export function startMatchFlow(
     screen: 'match',
     match,
     proRecording: null,
+    crewEntry: null,
+    pendingCrewSave: null,
     proClearArmed: false,
     nowMs,
   }
@@ -104,6 +122,8 @@ export function startProRecordingFlow(
       screen: 'attract',
       match: null,
       proRecording: null,
+      crewEntry: null,
+      pendingCrewSave: null,
       proRun: null,
       proClearArmed: false,
       nowMs,
@@ -116,6 +136,8 @@ export function startProRecordingFlow(
     screen: 'pro_recording',
     match: null,
     proRecording: recording,
+    crewEntry: null,
+    pendingCrewSave: null,
     proClearArmed: Boolean(flow.proRun),
     nowMs,
   }
@@ -129,6 +151,8 @@ export function cancelProRecordingFlow(flow: FlowState, nowMs: number): FlowStat
     ...flow,
     screen: 'attract',
     proRecording: null,
+    crewEntry: null,
+    pendingCrewSave: null,
     nowMs,
   }
 }
@@ -142,6 +166,41 @@ export function tickFlow(flow: FlowState, nowMs: number): FlowState {
       ...flow,
       match: null,
       proRecording: null,
+      crewEntry: null,
+      pendingCrewSave: null,
+      nowMs,
+    }
+  }
+
+  if (flow.screen === 'crew_name') {
+    if (!flow.crewEntry) {
+      return {
+        ...flow,
+        screen: 'attract',
+        match: null,
+        proRecording: null,
+        crewEntry: null,
+        pendingCrewSave: null,
+        nowMs,
+      }
+    }
+
+    const elapsed = nowMs - flow.crewEntry.lastInteractionMs
+    if (elapsed >= CREW_NAME_TIMEOUT_MS) {
+      // 10s without key press: return to attract without saving
+      return {
+        ...flow,
+        screen: 'attract',
+        match: null,
+        proRecording: null,
+        crewEntry: null,
+        pendingCrewSave: null,
+        nowMs,
+      }
+    }
+
+    return {
+      ...flow,
       nowMs,
     }
   }
@@ -152,6 +211,8 @@ export function tickFlow(flow: FlowState, nowMs: number): FlowState {
         ...flow,
         screen: 'attract',
         proRecording: null,
+        crewEntry: null,
+        pendingCrewSave: null,
         nowMs,
       }
     }
@@ -163,6 +224,8 @@ export function tickFlow(flow: FlowState, nowMs: number): FlowState {
         screen: 'attract',
         proRun: nextRecording.completedRun,
         proRecording: null,
+        crewEntry: null,
+        pendingCrewSave: null,
         proClearArmed: false,
         nowMs,
       }
@@ -180,6 +243,8 @@ export function tickFlow(flow: FlowState, nowMs: number): FlowState {
       ...flow,
       screen: 'attract',
       match: null,
+      crewEntry: null,
+      pendingCrewSave: null,
       nowMs,
     }
   }
@@ -187,10 +252,37 @@ export function tickFlow(flow: FlowState, nowMs: number): FlowState {
   const nextMatch = tick(flow.match, nowMs)
 
   if (nextMatch.isEnded) {
+    // If there is a winner (not a draw and not pro recording), transition to crew name screen
+    if (nextMatch.winner === 'left' || nextMatch.winner === 'right') {
+      const winningSide = nextMatch.winner
+      const correct = nextMatch.score[winningSide]
+      const proScoreVal = flow.proRun ? proScore(flow.proRun, nextMatch) : null
+      const beatPro = proScoreVal !== null ? correct > proScoreVal : false
+
+      return {
+        ...flow,
+        screen: 'crew_name',
+        match: null,
+        crewEntry: {
+          side: winningSide,
+          name: '',
+          correct,
+          beatPro,
+          phaseStartedAtMs: nowMs,
+          lastInteractionMs: nowMs,
+        },
+        pendingCrewSave: null,
+        nowMs,
+      }
+    }
+
+    // Draw -> return to attract screen
     return {
       ...flow,
       screen: 'attract',
       match: null,
+      crewEntry: null,
+      pendingCrewSave: null,
       nowMs,
     }
   }
@@ -218,6 +310,73 @@ export function keyPressFlow(
     return { ...flow, nowMs }
   }
 
+  if (flow.screen === 'crew_name') {
+    if (!flow.crewEntry || repeat) {
+      return { ...flow, nowMs }
+    }
+
+    const keyLower = key.toLowerCase()
+
+    if (keyLower === 'backspace') {
+      return {
+        ...flow,
+        crewEntry: {
+          ...flow.crewEntry,
+          name: flow.crewEntry.name.slice(0, -1),
+          lastInteractionMs: nowMs,
+        },
+        nowMs,
+      }
+    }
+
+    if (keyLower === 'enter') {
+      const trimmed = flow.crewEntry.name.trim().toUpperCase()
+      if (trimmed.length >= 1) {
+        const savedEntry: CrewEntry = {
+          name: trimmed.slice(0, CREW_NAME_MAX_LENGTH),
+          side: flow.crewEntry.side,
+          correct: flow.crewEntry.correct,
+          beatPro: flow.crewEntry.beatPro,
+          at: nowMs,
+        }
+        return {
+          ...flow,
+          screen: 'attract',
+          match: null,
+          crewEntry: null,
+          pendingCrewSave: savedEntry,
+          nowMs,
+        }
+      }
+      return { ...flow, nowMs }
+    }
+
+    if (/^[a-zA-Z0-9]$/.test(key)) {
+      if (flow.crewEntry.name.length < CREW_NAME_MAX_LENGTH) {
+        return {
+          ...flow,
+          crewEntry: {
+            ...flow.crewEntry,
+            name: (flow.crewEntry.name + key).toUpperCase(),
+            lastInteractionMs: nowMs,
+          },
+          nowMs,
+        }
+      }
+      return {
+        ...flow,
+        crewEntry: {
+          ...flow.crewEntry,
+          lastInteractionMs: nowMs,
+        },
+        nowMs,
+      }
+    }
+
+    // Any other key is ignored
+    return { ...flow, nowMs }
+  }
+
   if (flow.screen === 'pro_recording') {
     if (!flow.proRecording) {
       return { ...flow, nowMs }
@@ -229,6 +388,8 @@ export function keyPressFlow(
         screen: 'attract',
         proRun: nextRecording.completedRun,
         proRecording: null,
+        crewEntry: null,
+        pendingCrewSave: null,
         proClearArmed: false,
         nowMs,
       }

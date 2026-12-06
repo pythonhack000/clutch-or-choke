@@ -2,17 +2,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   _resetStorageForTesting,
   clearProRun,
+  clearTodayCrews,
   clearTodayScores,
+  loadCrewEntries,
   loadDayScores,
   loadProRun,
+  loadTopCrews,
   recordMatchResult,
+  saveCrewEntry,
   saveDayScores,
   saveProRun,
+  subscribeToCrews,
   subscribeToProRun,
   subscribeToScores,
 } from './storage'
 import { createEmptyDayScores, type DayScores } from './scores'
 import type { ProRun } from '../game/pro'
+import type { CrewEntry } from './crews'
 
 describe('storage module', () => {
   let fakeStore: Record<string, any> = {}
@@ -226,5 +232,75 @@ describe('storage module', () => {
     // Pro run is preserved
     const loadedPro = await loadProRun()
     expect(loadedPro).toEqual(proRun)
+  })
+
+  it('saves, loads, clears and broadcasts crew entries', async () => {
+    const dayKey = '2026-12-06'
+    const t1 = new Date('2026-12-06T12:00:00').getTime()
+    const t2 = new Date('2026-12-06T13:00:00').getTime()
+
+    const received: (readonly CrewEntry[])[] = []
+    const unsub = subscribeToCrews((crews) => {
+      received.push(crews)
+    })
+
+    // 1. Initially empty
+    expect(await loadCrewEntries(dayKey)).toEqual([])
+    expect(await loadTopCrews(dayKey)).toEqual([])
+
+    // 2. Save first crew entry
+    const entry1: CrewEntry = {
+      name: 'C9A',
+      side: 'left',
+      correct: 4,
+      beatPro: true,
+      at: t1,
+    }
+    await saveCrewEntry(entry1)
+
+    expect(await loadCrewEntries(dayKey)).toEqual([entry1])
+    expect(await loadTopCrews(dayKey)).toEqual([entry1])
+    expect(received).toHaveLength(1)
+    expect(received[0]).toEqual([entry1])
+
+    // 3. Save second crew entry
+    const entry2: CrewEntry = {
+      name: 'C9B',
+      side: 'right',
+      correct: 5,
+      beatPro: false,
+      at: t2,
+    }
+    await saveCrewEntry(entry2)
+
+    const topCrews = await loadTopCrews(dayKey)
+    expect(topCrews.map((c) => c.name)).toEqual(['C9B', 'C9A'])
+
+    // 4. Clear today's crews
+    await clearTodayCrews(dayKey)
+    expect(await loadCrewEntries(dayKey)).toEqual([])
+    expect(await loadTopCrews(dayKey)).toEqual([])
+    expect(received[received.length - 1]).toEqual([])
+
+    unsub()
+  })
+
+  it('clearTodayScores also clears today crews', async () => {
+    const dayKey = '2026-12-06'
+    const t = new Date('2026-12-06T12:00:00').getTime()
+
+    await saveCrewEntry({
+      name: 'TOP',
+      side: 'left',
+      correct: 5,
+      beatPro: true,
+      at: t,
+    })
+
+    expect(await loadCrewEntries(dayKey)).toHaveLength(1)
+
+    await clearTodayScores(dayKey, 5000)
+
+    expect(await loadCrewEntries(dayKey)).toEqual([])
   })
 })

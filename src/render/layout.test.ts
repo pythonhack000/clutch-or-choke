@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   computeAttractLayout,
+  computeCrewNameLayout,
   computeFinalLayout,
   computeMatchLayout,
   getMatchVisualRectangles,
@@ -184,6 +185,32 @@ describe('Layout Module (src/render/layout.ts)', () => {
             if (overlaps) {
               throw new Error(
                 `Overlap detected on final screen between "${r1.id}" and "${r2.id}" at ${name}`
+              )
+            }
+            expect(overlaps).toBe(false)
+          }
+        }
+      })
+
+      it('ensures NO rectangles overlap on the crew name screen', () => {
+        const crewLayout = computeCrewNameLayout(width, height)
+        const crewRects: { id: string; rect: Rect }[] = [
+          { id: 'title', rect: crewLayout.title },
+          { id: 'slot_0', rect: crewLayout.slots[0] },
+          { id: 'slot_1', rect: crewLayout.slots[1] },
+          { id: 'slot_2', rect: crewLayout.slots[2] },
+          { id: 'prompt', rect: crewLayout.prompt },
+        ]
+
+        for (let i = 0; i < crewRects.length; i++) {
+          for (let j = i + 1; j < crewRects.length; j++) {
+            const r1 = crewRects[i]
+            const r2 = crewRects[j]
+
+            const overlaps = rectsOverlap(r1.rect, r2.rect)
+            if (overlaps) {
+              throw new Error(
+                `Overlap detected on crew name screen between "${r1.id}" and "${r2.id}" at ${name}`
               )
             }
             expect(overlaps).toBe(false)
