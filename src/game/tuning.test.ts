@@ -13,6 +13,7 @@ import {
   MIN_READ_ROUNDS,
   MIN_ROUNDS_FOR_READ,
   MOMENTS_PER_MATCH,
+  MUTE_KEY,
   PHASE_DURATIONS_MS,
   REVEAL_DURATION_MS,
   REVEAL_MS,
@@ -21,6 +22,7 @@ import {
   SIDES,
   VOTE_DURATION_MS,
   VOTE_MS,
+  VOTE_TICK_SECONDS,
 } from './tuning'
 
 describe('tuning constants', () => {
@@ -30,6 +32,8 @@ describe('tuning constants', () => {
     expect(VOTE_DURATION_MS).toBe(10_000)
     expect(REVEAL_DURATION_MS).toBe(5_000)
     expect(FINAL_DURATION_MS).toBe(10_000)
+    expect(VOTE_TICK_SECONDS).toBe(3)
+    expect(MUTE_KEY).toBe('m')
 
     expect(INTRO_MS).toBe(3_000)
     expect(VOTE_MS).toBe(10_000)

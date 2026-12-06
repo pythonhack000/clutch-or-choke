@@ -7,8 +7,10 @@ import './style.css'
 import { createFlow, keyPressFlow, tickFlow, type FlowState } from './game/flow'
 import { parseMomentsFile, type Moment } from './game/moment'
 import type { Read } from './game/read'
+import { MUTE_KEY } from './game/tuning'
 import { prefersReducedMotion, resizeCanvas } from './render/canvas'
 import { renderer } from './render/renderer'
+import { sfx } from './audio/sfx'
 
 export interface LoadedMoments {
   readonly moments: Moment[]
@@ -65,6 +67,14 @@ export function initGame(
   let animationFrameId: number | null = null
 
   function onKeyDown(event: KeyboardEvent): void {
+    // Create AudioContext only after the first key press
+    sfx.ensureAudioContext()
+
+    if (event.key.toLowerCase() === MUTE_KEY) {
+      sfx.toggleMute()
+      return
+    }
+
     if (
       event.key === ' ' ||
       event.key === 'ArrowUp' ||
@@ -92,6 +102,7 @@ export function initGame(
     if (!running) return
 
     flow = tickFlow(flow, frameTimeMs)
+    sfx.update(flow.match)
 
     const viewport = resizeCanvas(canvas, ctx!)
     const reducedMotion = prefersReducedMotion()
@@ -116,6 +127,7 @@ export function initGame(
         cancelAnimationFrame(animationFrameId)
       }
       window.removeEventListener('keydown', onKeyDown)
+      sfx.reset()
     },
   }
 }

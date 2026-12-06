@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadMomentsPack } from './main'
+import { initGame, loadMomentsPack } from './main'
+import { isMuted, sfx } from './audio/sfx'
 import sampleMomentsJson from '../public/moments.sample.json'
 
 describe('loadMomentsPack', () => {
@@ -81,5 +82,94 @@ describe('loadMomentsPack', () => {
     const result = await loadMomentsPack()
     expect(result.isSamplePack).toBe(true)
     expect(result.moments.length).toBeGreaterThan(0)
+  })
+})
+
+describe('initGame and sound interactions', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    sfx.setMuted(false)
+  })
+
+  afterEach(() => {
+    sfx.setMuted(false)
+    vi.unstubAllGlobals()
+  })
+
+  it('creates AudioContext and toggles mute on M keypress', () => {
+    const ensureContextSpy = vi.spyOn(sfx, 'ensureAudioContext')
+    const toggleMuteSpy = vi.spyOn(sfx, 'toggleMute')
+
+    const listeners: Record<string, ((e: any) => void)[]> = {}
+    const mockWindow = {
+      addEventListener: vi.fn((event: string, cb: (e: any) => void) => {
+        listeners[event] = listeners[event] || []
+        listeners[event].push(cb)
+      }),
+      removeEventListener: vi.fn((event: string, cb: (e: any) => void) => {
+        if (listeners[event]) {
+          listeners[event] = listeners[event].filter((fn) => fn !== cb)
+        }
+      }),
+      dispatchEvent: (event: { type: string; key: string }) => {
+        listeners[event.type]?.forEach((cb) => cb(event))
+      },
+      requestAnimationFrame: vi.fn(() => 1),
+      cancelAnimationFrame: vi.fn(),
+      matchMedia: vi.fn(() => ({ matches: false })),
+      devicePixelRatio: 1,
+    }
+    vi.stubGlobal('window', mockWindow)
+    vi.stubGlobal('requestAnimationFrame', mockWindow.requestAnimationFrame)
+    vi.stubGlobal('cancelAnimationFrame', mockWindow.cancelAnimationFrame)
+
+    const mockCtx2D = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      beginPath: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      bezierCurveTo: vi.fn(),
+      arc: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      measureText: vi.fn(() => ({ width: 100 })),
+    } as unknown as CanvasRenderingContext2D
+
+    const mockCanvas = {
+      getContext: vi.fn(() => mockCtx2D),
+      width: 1920,
+      height: 1080,
+      getBoundingClientRect: () => ({ width: 1920, height: 1080 }),
+    } as unknown as HTMLCanvasElement
+
+    const loaded = {
+      moments: sampleMomentsJson.moments.slice(0, 5) as any,
+      reads: sampleMomentsJson.reads.slice(0, 2) as any,
+      isSamplePack: true,
+    }
+
+    const game = initGame(mockCanvas, loaded)
+
+    expect(ensureContextSpy).not.toHaveBeenCalled()
+
+    // Press 'm'
+    mockWindow.dispatchEvent({ type: 'keydown', key: 'm' })
+
+    expect(ensureContextSpy).toHaveBeenCalledTimes(1)
+    expect(toggleMuteSpy).toHaveBeenCalledTimes(1)
+    expect(isMuted()).toBe(true)
+
+    // Press 'M' again to unmute
+    mockWindow.dispatchEvent({ type: 'keydown', key: 'M' })
+    expect(toggleMuteSpy).toHaveBeenCalledTimes(2)
+    expect(isMuted()).toBe(false)
+
+    game.destroy()
   })
 })

@@ -7,6 +7,9 @@ export const VOTE_DURATION_MS = 10_000
 export const REVEAL_DURATION_MS = 5_000
 export const FINAL_DURATION_MS = 10_000
 
+export const VOTE_TICK_SECONDS = 3
+export const MUTE_KEY = 'm'
+
 // Short aliases
 export const INTRO_MS = INTRO_DURATION_MS
 export const VOTE_MS = VOTE_DURATION_MS
