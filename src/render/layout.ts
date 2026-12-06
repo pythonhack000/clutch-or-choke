@@ -407,7 +407,7 @@ export function computeFinalLayout(width: number, height: number): FinalLayout {
     height: 12 * u,
   }
 
-  const scoreW = estimateTextWidth('3 — 2', 8 * u)
+  const scoreW = estimateTextWidth('3 to 2', 8 * u)
   const finalScore: Rect = {
     x: cx - scoreW / 2,
     y: 38 * u,

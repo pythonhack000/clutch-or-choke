@@ -357,14 +357,14 @@ export class GameRenderer {
     ctx.save()
 
     // Outcome Title
-    let winnerTitle = 'MATCH DRAW'
+    let winnerTitle = 'Draw'
     let titleColor: string = COLORS.text
 
     if (winner === 'left') {
-      winnerTitle = 'LEFT WINS!'
+      winnerTitle = 'Left wins'
       titleColor = COLORS.left
     } else if (winner === 'right') {
-      winnerTitle = 'RIGHT WINS!'
+      winnerTitle = 'Right wins'
       titleColor = COLORS.right
     }
 
@@ -379,7 +379,7 @@ export class GameRenderer {
     const scoreY = proRun ? height * 0.42 : height * 0.52
     ctx.font = `700 ${Math.round(u * 8)}px ${FONTS.display}`
     ctx.fillStyle = COLORS.text
-    ctx.fillText(`${score.left} — ${score.right}`, cx, scoreY)
+    ctx.fillText(`${score.left} to ${score.right}`, cx, scoreY)
 
     // Streaks (no middle dot)
     const streakY = proRun ? height * 0.52 : height * 0.64

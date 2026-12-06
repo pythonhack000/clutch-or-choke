@@ -3,6 +3,7 @@ import '@fontsource/big-shoulders-display/700'
 import '@fontsource/big-shoulders-text/500'
 import '@fontsource/big-shoulders-text/700'
 import './style.css'
+import { isGameKey } from './game/keys'
 
 import {
   cancelProRecordingFlow,
@@ -154,6 +155,10 @@ export function initGame(
         })
       }
       flow = setOperatorConfirm(flow, false)
+      return
+    }
+
+    if (!isGameKey(event)) {
       return
     }
 
