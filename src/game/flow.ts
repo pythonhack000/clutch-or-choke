@@ -8,7 +8,7 @@ import {
   type ProRecordingState,
   type ProRun,
 } from './pro'
-import { CREW_NAME_MAX_LENGTH, CREW_NAME_TIMEOUT_MS } from './tuning'
+import { CREW_NAME_MAX_LENGTH, CREW_NAME_MAX_OPEN_MS, CREW_NAME_TIMEOUT_MS } from './tuning'
 import type { CrewEntry } from '../board/crews'
 
 export type FlowScreen = 'attract' | 'match' | 'pro_recording' | 'crew_name'
@@ -185,9 +185,10 @@ export function tickFlow(flow: FlowState, nowMs: number): FlowState {
       }
     }
 
-    const elapsed = nowMs - flow.crewEntry.lastInteractionMs
-    if (elapsed >= CREW_NAME_TIMEOUT_MS) {
-      // 10s without key press: return to attract without saving
+    const idleMs = nowMs - flow.crewEntry.lastInteractionMs
+    const openMs = nowMs - flow.crewEntry.phaseStartedAtMs
+    if (idleMs >= CREW_NAME_TIMEOUT_MS || openMs >= CREW_NAME_MAX_OPEN_MS) {
+      // 10 s without a name change, or 20 s in all: return to attract without saving
       return {
         ...flow,
         screen: 'attract',
@@ -363,14 +364,8 @@ export function keyPressFlow(
           nowMs,
         }
       }
-      return {
-        ...flow,
-        crewEntry: {
-          ...flow.crewEntry,
-          lastInteractionMs: nowMs,
-        },
-        nowMs,
-      }
+      // The name is full: more letters change nothing and do not keep the screen open
+      return { ...flow, nowMs }
     }
 
     // Any other key is ignored

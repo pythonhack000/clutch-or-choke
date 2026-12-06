@@ -333,6 +333,53 @@ describe('Screen flow', () => {
     expect(flow.pendingCrewSave).toBeNull()
   })
 
+  function playToCrewScreen(): { flow: ReturnType<typeof createFlow>; at: number } {
+    let flow = createFlow(0)
+    flow = startMatchFlow(flow, SAMPLE_MOMENTS, 777, 0)
+    let at = 0
+    for (let momentIndex = 0; momentIndex < 5; momentIndex++) {
+      const moment = flow.match!.moments[momentIndex]
+      at += INTRO_DURATION_MS
+      flow = tickFlow(flow, at)
+      const rightKey = { fight: 'h', spike: 'j', choke: 'k', save: 'l' }[moment.ending]
+      flow = keyPressFlow(flow, rightKey, false, SAMPLE_MOMENTS, 777, at + 10)
+      at += VOTE_DURATION_MS
+      flow = tickFlow(flow, at)
+      at += REVEAL_DURATION_MS
+      flow = tickFlow(flow, at)
+    }
+    at += FINAL_DURATION_MS
+    flow = tickFlow(flow, at)
+    return { flow, at }
+  }
+
+  it('letters typed after the crew name is full do not keep the screen open', () => {
+    let { flow, at } = playToCrewScreen()
+    for (const [i, key] of ['a', 'b', 'c'].entries()) {
+      flow = keyPressFlow(flow, key, false, SAMPLE_MOMENTS, 777, at + 100 * (i + 1))
+    }
+    // A crowd still mashing the vote keys after the name is full
+    for (let t = 1000; t < 10_300; t += 250) {
+      flow = keyPressFlow(flow, 'd', false, SAMPLE_MOMENTS, 777, at + t)
+    }
+    flow = tickFlow(flow, at + 300 + 10_000)
+    expect(flow.screen).toBe('attract')
+    expect(flow.pendingCrewSave).toBeNull()
+  })
+
+  it('the crew name screen closes 20 s after it opened even while people keep typing', () => {
+    let { flow, at } = playToCrewScreen()
+    let closedAt = -1
+    for (let t = 500; t < 25_000 && closedAt < 0; t += 500) {
+      flow = keyPressFlow(flow, t % 1000 === 0 ? 'Backspace' : 'x', false, SAMPLE_MOMENTS, 777, at + t)
+      flow = tickFlow(flow, at + t)
+      if (flow.screen !== 'crew_name') closedAt = t
+    }
+    expect(closedAt).toBe(20_000)
+    expect(flow.screen).toBe('attract')
+    expect(flow.pendingCrewSave).toBeNull()
+  })
+
   it('a pro recording never shows the crew name screen', () => {
     let flow = createFlow(0)
     flow = startProRecordingFlow(flow, SAMPLE_MOMENTS, 777, 0)

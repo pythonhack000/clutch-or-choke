@@ -14,6 +14,8 @@ export const PRO_RECORD_SHORTCUT_KEY = 'o'
 export const PRO_LOCK_DURATION_MS = 2_000
 export const PRO_NAME_MAX_LENGTH = 3
 export const CREW_NAME_TIMEOUT_MS = 10_000
+/** The crew name screen never stays longer than this, even while a crowd keeps pressing keys. */
+export const CREW_NAME_MAX_OPEN_MS = 20_000
 export const CREW_NAME_MAX_LENGTH = 3
 
 export const VOTE_SFX_MIN_INTERVAL_MS = 60
