@@ -144,3 +144,11 @@ The side whose call matches the real ending scores a point. A match is 5 moments
       keycaps at 9u in a row with "Left side" / "Right side" above them, lighting in turn. "Press
       any key to start" at 3.6u near the bottom, "Sample moments" at 2.8u under it.
     Update docs/STYLE.md copy for "Saves" and keep every behaviour and test.
+13. **Second review fixes.**
+    - The seam never crosses text. On attract it is drawn only below the instruction line and above
+      "Press any key to start", or the texts get a background panel in the night colour; pick the
+      first. In the vote and reveal phases the bars and counts end 13% of the half width before the
+      centre, and the seam's maximum bend is 10% of the half width, so the seam can never touch a
+      count. Add the seam's swept area to the layout overlap tests.
+    - Schematic: opponent dots in one row (or two rows for 4-5) spaced 4.4u apart, never touching.
+    - "Left" and "Right" in sentence case next to the scores.
