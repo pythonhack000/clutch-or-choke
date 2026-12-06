@@ -1,262 +1,157 @@
 :root {
   --color-night: #0A0E14;
-  --color-raised: #111820;
   --color-hairline: #1A2332;
   --color-text: #D4E4F7;
   --color-text-2: #AECBEB;
   --color-muted: #4A6580;
   --color-left: #00D4FF;
   --color-right: #FF6B6B;
-  --color-spike: #E2B55A;
+  --color-seam: rgba(174, 203, 235, 0.45);
+  --tint-left: rgba(0, 212, 255, 0.06);
+  --tint-right: rgba(255, 107, 107, 0.06);
 
   --font-display: 'Big Shoulders Display', sans-serif;
   --font-text: 'Big Shoulders Text', sans-serif;
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --u: 1vh;
 }
 
 * {
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   margin: 0;
-  padding: 0;
-  width: 100%;
   height: 100%;
-  background-color: var(--color-night);
-  color: var(--color-text);
-  font-family: var(--font-text);
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+  color: var(--color-text);
+  font-family: var(--font-text);
+  /* Two flat halves, the same split as the game screen. */
+  background:
+    linear-gradient(90deg, var(--tint-left) 50%, var(--tint-right) 50%),
+    var(--color-night);
 }
 
-.board-container {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 100vw;
+p,
+h1,
+h2 {
+  margin: 0;
+}
+
+.board {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
   height: 100vh;
-  padding: 3vh 4vw;
+  padding: calc(4 * var(--u)) calc(6 * var(--u));
 }
 
-/* Header */
 .board-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid var(--color-hairline);
-  padding-bottom: 2vh;
+  align-items: baseline;
 }
 
 .board-title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  letter-spacing: normal;
-  color: var(--color-text);
-  margin: 0;
-  text-transform: none;
-}
-
-.board-subtitle {
-  font-family: var(--font-text);
-  font-weight: 500;
-  font-size: clamp(1rem, 1.8vw, 1.5rem);
-  color: var(--color-text-2);
-  margin: 0;
+  font-size: calc(7 * var(--u));
 }
 
 .board-day {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(1.2rem, 2vw, 1.8rem);
+  font-size: calc(3.2 * var(--u));
   color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Pro Banner */
-.pro-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: var(--color-raised);
-  border: 1px solid var(--color-hairline);
-  border-left: 4px solid var(--color-left);
-  border-right: 4px solid var(--color-right);
-  border-radius: 8px;
-  padding: 1.5vh 2.5vw;
-  margin-top: 2vh;
-}
-
-.pro-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.2rem, 2.2vw, 2rem);
-  color: var(--color-text);
-  letter-spacing: 0.05em;
-}
-
-.pro-count {
-  font-family: var(--font-text);
-  font-weight: 500;
-  font-size: clamp(1rem, 1.8vw, 1.6rem);
-  color: var(--color-text-2);
-}
-
-/* Arena Tally Grid */
-.board-arena {
+.board-sides {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: 2vw;
-  flex: 1;
-  margin: 3vh 0;
 }
 
-.side-card {
-  background-color: var(--color-raised);
-  border: 1px solid var(--color-hairline);
-  border-radius: 8px;
-  padding: 4vh 3vw;
+/* The seam between the halves, as in the game. */
+.board-sides::before {
+  content: '';
+  position: absolute;
+  top: calc(4 * var(--u));
+  bottom: calc(4 * var(--u));
+  left: 50%;
+  width: calc(0.8 * var(--u));
+  transform: translateX(-50%);
+  background: var(--color-seam);
+  border-radius: calc(0.4 * var(--u));
+}
+
+.side {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  position: relative;
-  height: 100%;
-  max-height: 52vh;
-  transition: transform 200ms var(--ease-standard);
-}
-
-.side-card.left-card {
-  border-top: 4px solid var(--color-left);
-}
-
-.side-card.right-card {
-  border-top: 4px solid var(--color-right);
+  gap: calc(1.5 * var(--u));
 }
 
 .side-label {
-  font-family: var(--font-text);
-  font-weight: 700;
-  font-size: clamp(1.8rem, 3.2vw, 2.8rem);
-  text-transform: none;
-  margin-bottom: 1vh;
-}
-
-.left-card .side-label {
-  color: var(--color-left);
-}
-
-.right-card .side-label {
-  color: var(--color-right);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: calc(6 * var(--u));
 }
 
 .score-figure {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(6rem, 16vw, 14rem);
-  line-height: 0.9;
+  font-size: calc(40 * var(--u));
+  line-height: 0.85;
   font-variant-numeric: tabular-nums;
-  margin: 1vh 0;
-  transition: transform 200ms var(--ease-standard);
-}
-
-.left-card .score-figure {
-  color: var(--color-left);
-}
-
-.right-card .score-figure {
-  color: var(--color-right);
 }
 
 .score-unit {
-  font-family: var(--font-text);
-  font-weight: 500;
-  font-size: clamp(1.2rem, 2vw, 1.8rem);
+  font-size: calc(3.2 * var(--u));
   color: var(--color-text-2);
 }
 
-/* VS Divider */
-.vs-divider {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1vh;
+.side-left .side-label,
+.side-left .score-figure {
+  color: var(--color-left);
 }
 
-.vs-text {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(2rem, 3.5vw, 3rem);
-  color: var(--color-muted);
+.side-right .side-label,
+.side-right .score-figure {
+  color: var(--color-right);
 }
 
-.vs-line {
-  width: 1px;
-  height: 12vh;
-  background-color: var(--color-hairline);
-}
-
-/* Footer / Streak Panel */
 .board-footer {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  background-color: var(--color-raised);
-  border: 1px solid var(--color-hairline);
-  border-radius: 8px;
-  padding: 2vh 3vw;
-}
-
-.streak-section {
-  display: flex;
   align-items: baseline;
-  gap: 1.5vw;
-}
-
-.streak-label {
-  font-family: var(--font-text);
-  font-weight: 500;
-  font-size: clamp(1.2rem, 2.2vw, 2rem);
+  gap: calc(4 * var(--u));
+  padding-top: calc(3 * var(--u));
+  border-top: 1px solid var(--color-hairline);
+  font-size: calc(3.6 * var(--u));
   color: var(--color-text-2);
 }
 
 .streak-figure {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-size: calc(6 * var(--u));
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  padding: 0 calc(0.8 * var(--u));
 }
 
-.streak-subtext {
-  font-family: var(--font-text);
-  font-weight: 500;
-  font-size: clamp(1.1rem, 1.8vw, 1.6rem);
-  color: var(--color-muted);
-}
-
-.live-indicator {
+.pro-line {
   display: flex;
-  align-items: center;
-  gap: 0.8vw;
-  font-family: var(--font-text);
-  font-size: clamp(0.9rem, 1.4vw, 1.2rem);
-  color: var(--color-muted);
+  align-items: baseline;
+  gap: calc(4 * var(--u));
 }
 
-.live-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: var(--color-left);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .side-card, .score-figure {
-    transition: none !important;
-  }
+.pro-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(4.4 * var(--u));
+  color: var(--color-text);
 }

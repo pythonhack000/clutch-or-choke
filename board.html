@@ -4,52 +4,33 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Clutch or Choke — Board</title>
+    <title>Clutch or Choke board</title>
   </head>
   <body>
-    <div class="board-container">
+    <div class="board">
       <header class="board-header">
-        <div>
-          <h1 class="board-title">Clutch or Choke</h1>
-          <p class="board-subtitle">Today's match scoreboard</p>
-        </div>
-        <div class="board-day" id="day-label"></div>
+        <h1 class="board-title">Clutch or Choke</h1>
+        <p class="board-day" id="day-label"></p>
       </header>
 
-      <div class="pro-banner" id="pro-banner" style="display: none;">
-        <span class="pro-title" id="pro-title">Play the pro: V1C</span>
-        <span class="pro-count" id="pro-count">Sides that beat the pro: 0 of 0</span>
-      </div>
-
-      <main class="board-arena">
-        <section class="side-card left-card">
-          <div class="side-label">Left side</div>
-          <div class="score-figure" id="left-score">0</div>
-          <div class="score-unit">Match wins</div>
+      <main class="board-sides">
+        <section class="side side-left">
+          <h2 class="side-label">Left side</h2>
+          <p class="score-figure" id="left-score">0</p>
+          <p class="score-unit">Matches won today</p>
         </section>
-
-        <div class="vs-divider" aria-hidden="true">
-          <div class="vs-line"></div>
-          <div class="vs-text">VS</div>
-          <div class="vs-line"></div>
-        </div>
-
-        <section class="side-card right-card">
-          <div class="side-label">Right side</div>
-          <div class="score-figure" id="right-score">0</div>
-          <div class="score-unit">Match wins</div>
+        <section class="side side-right">
+          <h2 class="side-label">Right side</h2>
+          <p class="score-figure" id="right-score">0</p>
+          <p class="score-unit">Matches won today</p>
         </section>
       </main>
 
       <footer class="board-footer">
-        <div class="streak-section">
-          <span class="streak-label">Best streak today</span>
-          <span class="streak-figure" id="best-streak">0</span>
-          <span class="streak-subtext">calls in a row</span>
-        </div>
-        <div class="live-indicator">
-          <div class="live-dot"></div>
-          <span>Live updates</span>
+        <p class="streak">Best streak today <span class="streak-figure" id="best-streak">0</span> calls in a row</p>
+        <div class="pro-line" id="pro-banner" style="display: none;">
+          <span class="pro-title" id="pro-title">Play the pro: V1C</span>
+          <span class="pro-count" id="pro-count">Sides that beat the pro: 0 of 0</span>
         </div>
       </footer>
     </div>

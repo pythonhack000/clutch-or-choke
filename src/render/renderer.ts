@@ -205,6 +205,12 @@ export class GameRenderer {
     ctx.font = `700 ${Math.round(u * SIZES_U.score)}px ${FONTS.display}`
     ctx.fillText(String(score.right), width - margin - u * 11, cy)
 
+    // The final screen has no clock: the result lines below say everything.
+    if (phase === 'final') {
+      ctx.restore()
+      return
+    }
+
     // Center Countdown: 14u type with whole glyph height on screen within 3u..17u
     let timeText = '0:10'
     let countdownScale = 1.0
