@@ -6,14 +6,17 @@ import {
   type DayScores,
   type MatchOutcome,
 } from './scores'
+import type { ProRun } from '../game/pro'
 
 export const SCORES_CHANNEL_NAME = 'clutch-or-choke-scores'
 export const SCORES_DB_NAME = 'clutch-or-choke-scores'
 export const SCORES_STORE_NAME = 'scores'
+export const PRO_RUN_KEY = 'pro_run_data'
 
 export interface ScoresMessage {
-  readonly type: 'scores-updated' | 'request-scores'
+  readonly type: 'scores-updated' | 'request-scores' | 'pro-run-updated'
   readonly scores?: DayScores
+  readonly proRun?: ProRun | null
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null
@@ -152,6 +155,24 @@ export function broadcastScores(scores: DayScores): void {
 }
 
 /**
+ * Broadcasts pro run updates to any listening windows/tabs.
+ */
+export function broadcastProRun(proRun: ProRun | null): void {
+  const channel = getScoresChannel()
+  if (!channel) return
+
+  try {
+    const message: ScoresMessage = {
+      type: 'pro-run-updated',
+      proRun,
+    }
+    channel.postMessage(message)
+  } catch {
+    // Ignore channel communication errors
+  }
+}
+
+/**
  * Subscribes to live score updates on the BroadcastChannel.
  * Returns an unsubscribe callback.
  */
@@ -172,6 +193,101 @@ export function subscribeToScores(
   return () => {
     channel.removeEventListener('message', listener)
   }
+}
+
+/**
+ * Subscribes to live pro run updates on the BroadcastChannel.
+ * Returns an unsubscribe callback.
+ */
+export function subscribeToProRun(
+  onProRun: (proRun: ProRun | null) => void
+): () => void {
+  const channel = getScoresChannel()
+  if (!channel) return () => {}
+
+  const listener = (event: MessageEvent<ScoresMessage>) => {
+    if (event.data && event.data.type === 'pro-run-updated') {
+      onProRun(event.data.proRun ?? null)
+    }
+  }
+
+  channel.addEventListener('message', listener)
+
+  return () => {
+    channel.removeEventListener('message', listener)
+  }
+}
+
+/**
+ * Loads the active pro run from IndexedDB.
+ */
+export async function loadProRun(): Promise<ProRun | null> {
+  const db = await openScoresDb()
+  if (!db) return null
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(SCORES_STORE_NAME, 'readonly')
+      const store = tx.objectStore(SCORES_STORE_NAME)
+      const req = store.get(PRO_RUN_KEY)
+
+      req.onsuccess = () => {
+        if (req.result && 'run' in req.result) {
+          resolve((req.result as { run: ProRun | null }).run)
+        } else {
+          resolve(null)
+        }
+      }
+
+      req.onerror = () => resolve(null)
+    } catch {
+      resolve(null)
+    }
+  })
+}
+
+/**
+ * Saves a pro run to IndexedDB and broadcasts the update.
+ */
+export async function saveProRun(run: ProRun): Promise<void> {
+  const db = await openScoresDb()
+  if (db) {
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(SCORES_STORE_NAME, 'readwrite')
+        const store = tx.objectStore(SCORES_STORE_NAME)
+        const req = store.put({ dayKey: PRO_RUN_KEY, run })
+
+        req.onsuccess = () => resolve()
+        req.onerror = () => resolve()
+      } catch {
+        resolve()
+      }
+    })
+  }
+  broadcastProRun(run)
+}
+
+/**
+ * Clears the active pro run in IndexedDB and broadcasts the clear event.
+ */
+export async function clearProRun(): Promise<void> {
+  const db = await openScoresDb()
+  if (db) {
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(SCORES_STORE_NAME, 'readwrite')
+        const store = tx.objectStore(SCORES_STORE_NAME)
+        const req = store.delete(PRO_RUN_KEY)
+
+        req.onsuccess = () => resolve()
+        req.onerror = () => resolve()
+      } catch {
+        resolve()
+      }
+    })
+  }
+  broadcastProRun(null)
 }
 
 /**

@@ -1,4 +1,6 @@
 import type { MatchState } from '../game/match'
+import type { ProRecordingState, ProRun } from '../game/pro'
+import { formatProComparison, proRunningScore, proScore } from '../game/pro'
 import type { Read } from '../game/read'
 import { readFor } from '../game/read'
 import { seamBend } from '../game/seam'
@@ -16,12 +18,15 @@ import {
   drawKeycap,
   drawSideFlood,
   drawVoteBar,
+  roundedRect,
 } from './primitives'
 import { drawSeam, drawVoteShareTint } from './seam'
 import { CALL_LABELS, COLORS, FONTS, SIZES_U } from './tokens'
 
 export interface RenderOptions {
   readonly state: MatchState | null
+  readonly proRecording?: ProRecordingState | null
+  readonly proRun?: ProRun | null
   readonly reads?: readonly Read[]
   readonly isAttract?: boolean
   readonly isSamplePack?: boolean
@@ -45,22 +50,29 @@ export class GameRenderer {
   ): void {
     const {
       state,
+      proRecording = null,
+      proRun = null,
       reads = [],
       isAttract = false,
       isSamplePack = false,
       reducedMotion = false,
       operatorConfirm = false,
     } = options
-    const nowMs = state?.nowMs ?? (typeof performance !== 'undefined' ? performance.now() : 0)
+    const nowMs =
+      state?.nowMs ??
+      proRecording?.nowMs ??
+      (typeof performance !== 'undefined' ? performance.now() : 0)
 
     // 1. Background
     drawBackground(ctx, width, height)
 
-    // 2. Attract Screen or Match Screens (Intro, Vote, Reveal, Final)
-    if (isAttract || !state) {
-      this.renderAttractScreen(ctx, width, height, u, nowMs, isSamplePack, reducedMotion)
+    // 2. Pro Recording Screen, Attract Screen or Match Screens
+    if (proRecording) {
+      this.renderProRecordingScreen(ctx, width, u, proRecording, reducedMotion)
+    } else if (isAttract || !state) {
+      this.renderAttractScreen(ctx, width, height, u, nowMs, isSamplePack, reducedMotion, proRun)
     } else {
-      this.renderMatchScreen(ctx, width, height, u, state, reads, reducedMotion)
+      this.renderMatchScreen(ctx, width, height, u, state, reads, reducedMotion, proRun)
     }
 
     // 3. Operator Confirmation Dialog
@@ -76,7 +88,8 @@ export class GameRenderer {
     u: number,
     state: MatchState,
     reads: readonly Read[],
-    reducedMotion: boolean
+    reducedMotion: boolean,
+    proRun: ProRun | null
   ): void {
     const { phase, nowMs, phaseStartedAtMs, currentMoment, tally, lastRound } = state
     const elapsedPhaseMs = Math.max(0, nowMs - phaseStartedAtMs)
@@ -101,12 +114,12 @@ export class GameRenderer {
       }
     }
 
-    // Header: Scores and Countdown in 3u..17u
-    this.renderHeader(ctx, width, u, state, timeRemainingMs)
+    // Header: Scores, Pro Score (if active), and Countdown in 3u..17u
+    this.renderHeader(ctx, width, u, state, timeRemainingMs, proRun)
 
     // Final Screen Overrides
     if (phase === 'final') {
-      this.renderFinalScreen(ctx, width, height, u, state, timeRemainingMs)
+      this.renderFinalScreen(ctx, width, height, u, state, timeRemainingMs, proRun)
       return
     }
 
@@ -118,6 +131,16 @@ export class GameRenderer {
     const isReveal = phase === 'reveal'
     const junieRead = isReveal ? readFor(reads, currentMoment) : null
 
+    let proCallText: string | null = null
+    let isProCorrect = false
+    if (isReveal && proRun) {
+      const proPick = proRun.picks[state.momentIndex]
+      if (proPick) {
+        proCallText = `${proRun.name} called: ${CALL_LABELS[proPick]}`
+        isProCorrect = proPick === currentMoment.ending
+      }
+    }
+
     drawMomentCard(ctx, {
       cx: cardCx,
       cy: cardCy,
@@ -127,6 +150,8 @@ export class GameRenderer {
       isReveal,
       revealElapsedMs: elapsedPhaseMs,
       junieReadText: junieRead,
+      proCallText,
+      isProCorrect,
       reducedMotion,
       u,
     })
@@ -150,7 +175,8 @@ export class GameRenderer {
     width: number,
     u: number,
     state: MatchState,
-    timeRemainingMs: number
+    timeRemainingMs: number,
+    proRun: ProRun | null
   ): void {
     const { score, phase } = state
     const cy = u * 10
@@ -199,14 +225,24 @@ export class GameRenderer {
     }
 
     ctx.save()
-    ctx.translate(width / 2, cy)
+    ctx.translate(width / 2, proRun ? u * 8.5 : cy)
     ctx.scale(countdownScale, countdownScale)
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = phase === 'vote' && timeRemainingMs <= 3000 ? COLORS.spike : COLORS.text
-    ctx.font = `700 ${Math.round(u * SIZES_U.countdown)}px ${FONTS.display}`
+    ctx.font = `700 ${Math.round(u * (proRun ? 12 : SIZES_U.countdown))}px ${FONTS.display}`
     ctx.fillText(timeText, 0, 0)
     ctx.restore()
+
+    // Pro running score centred under countdown if pro run exists
+    if (proRun) {
+      const runningPro = proRunningScore(proRun, state)
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillStyle = COLORS.text2
+      ctx.font = `500 ${Math.round(u * 3.2)}px ${FONTS.display}`
+      ctx.fillText(`Pro ${runningPro}`, width / 2, u * 15.2)
+    }
 
     ctx.restore()
   }
@@ -220,16 +256,15 @@ export class GameRenderer {
     const { tally, currentMoment, phase, lastRound } = state
     const startY = u * 51.5
     const rowPitch = u * 10.5
-    const keycapSize = u * 7.5
     const margin = u * 4
-    const labelGap = u * 1.5
+    const keycapSize = u * SIZES_U.keycap
+    const labelGap = u * 2
     const seamX = width / 2
-    const halfWidth = width / 2
-    const centerMargin = 0.13 * halfWidth
-    const countWidth = u * 3.6
+    const centerMargin = 0.13 * (width / 2)
+    const countWidth = u * 3.5
 
-    const totalLeftVotes = tally.left.fight + tally.left.spike + tally.left.choke + tally.left.save
-    const totalRightVotes = tally.right.fight + tally.right.spike + tally.right.choke + tally.right.save
+    const totalLeftVotes = Math.max(1, tally.left.fight + tally.left.spike + tally.left.choke + tally.left.save)
+    const totalRightVotes = Math.max(1, tally.right.fight + tally.right.spike + tally.right.choke + tally.right.save)
 
     // Render Left Calls: A S D F
     LEFT_KEYS.forEach((key, index) => {
@@ -313,7 +348,8 @@ export class GameRenderer {
     height: number,
     u: number,
     state: MatchState,
-    timeRemainingMs: number
+    timeRemainingMs: number,
+    proRun: ProRun | null
   ): void {
     const { score, winner, bestStreak } = state
     const cx = width / 2
@@ -332,27 +368,45 @@ export class GameRenderer {
       titleColor = COLORS.right
     }
 
-    ctx.font = `700 ${Math.round(u * 14)}px ${FONTS.display}`
+    const titleY = proRun ? height * 0.30 : height * 0.38
+    ctx.font = `700 ${Math.round(u * (proRun ? 12 : 14))}px ${FONTS.display}`
     ctx.fillStyle = titleColor
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(winnerTitle, cx, height * 0.38)
+    ctx.fillText(winnerTitle, cx, titleY)
 
     // Final Score
+    const scoreY = proRun ? height * 0.42 : height * 0.52
     ctx.font = `700 ${Math.round(u * 8)}px ${FONTS.display}`
     ctx.fillStyle = COLORS.text
-    ctx.fillText(`${score.left} — ${score.right}`, cx, height * 0.52)
+    ctx.fillText(`${score.left} — ${score.right}`, cx, scoreY)
 
     // Streaks (no middle dot)
+    const streakY = proRun ? height * 0.52 : height * 0.64
     ctx.font = `500 ${Math.round(u * 4)}px ${FONTS.text}`
     ctx.fillStyle = COLORS.text2
-    ctx.fillText(`Best streak: Left ${bestStreak.left}   Right ${bestStreak.right}`, cx, height * 0.64)
+    ctx.fillText(`Best streak: Left ${bestStreak.left}   Right ${bestStreak.right}`, cx, streakY)
+
+    // Pro Comparison Lines if pro run exists
+    if (proRun) {
+      const proScoreVal = proScore(proRun, state)
+      const leftText = formatProComparison('left', score.left, proScoreVal)
+      const rightText = formatProComparison('right', score.right, proScoreVal)
+
+      ctx.font = `500 ${Math.round(u * 3.6)}px ${FONTS.text}`
+      ctx.fillStyle = COLORS.left
+      ctx.fillText(leftText, cx, height * 0.61)
+
+      ctx.fillStyle = COLORS.right
+      ctx.fillText(rightText, cx, height * 0.68)
+    }
 
     // Returning to attract note
+    const returnY = proRun ? height * 0.78 : height * 0.78
     const returnSecs = Math.ceil(timeRemainingMs / 1000)
     ctx.font = `500 ${Math.round(u * 3)}px ${FONTS.text}`
     ctx.fillStyle = COLORS.muted
-    ctx.fillText(`Next match in ${returnSecs}s`, cx, height * 0.78)
+    ctx.fillText(`Next match in ${returnSecs}s`, cx, returnY)
 
     ctx.restore()
   }
@@ -364,7 +418,8 @@ export class GameRenderer {
     u: number,
     nowMs: number,
     isSamplePack: boolean,
-    reducedMotion: boolean
+    reducedMotion: boolean,
+    proRun: ProRun | null
   ): void {
     const cx = width / 2
     const leftCx = width / 4
@@ -381,9 +436,10 @@ export class GameRenderer {
 
     // 2. Swaying seam between them (drawn only below instruction line and above start prompt)
     const seamBendAmount = reducedMotion ? 0 : Math.sin(nowMs / 800) * 0.45
+    const seamStartY = proRun ? u * 35 : u * 29
     drawSeam(ctx, {
       cx,
-      startY: u * 29,
+      startY: seamStartY,
       endY: u * 81,
       bend: seamBendAmount,
       u,
@@ -400,7 +456,14 @@ export class GameRenderer {
     // 4. One line at 3.6u: "Split the crowd. Call how the pro's clutch ends."
     ctx.font = `500 ${Math.round(u * SIZES_U.attractSubtitle)}px ${FONTS.text}`
     ctx.fillStyle = COLORS.text2
-    ctx.fillText("Split the crowd. Call how the pro's clutch ends.", cx, height * 0.26)
+    ctx.fillText("Split the crowd. Call how the pro's clutch ends.", cx, height * 0.25)
+
+    // If pro run exists: "Play the pro: V1C" at 3.6u
+    if (proRun) {
+      ctx.font = `500 ${Math.round(u * 3.6)}px ${FONTS.text}`
+      ctx.fillStyle = COLORS.text
+      ctx.fillText(`Play the pro: ${proRun.name}`, cx, height * 0.32)
+    }
 
     // 5. Each half shows its four keycaps at 9u in a row with "Left side" / "Right side" above them, lighting in turn
     const allKeys: { key: string; side: Side }[] = [
@@ -462,75 +525,186 @@ export class GameRenderer {
     ctx.restore()
   }
 
+  private renderProRecordingScreen(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    u: number,
+    recording: ProRecordingState,
+    reducedMotion: boolean
+  ): void {
+    const { phase, currentMoment, currentPick, momentIndex, proName, nowMs, phaseStartedAtMs } = recording
+    const cy = u * 10
+    const margin = u * 4
+
+    ctx.save()
+
+    // 1. Header: "Pro picks" instead of scores
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = COLORS.text2
+    ctx.font = `500 ${Math.round(u * 4.5)}px ${FONTS.display}`
+    ctx.fillText('Pro picks', margin, cy)
+
+    // Right side: moment indicator (e.g. "Moment 1 / 5")
+    if (phase !== 'name') {
+      ctx.textAlign = 'right'
+      ctx.fillText(`Moment ${momentIndex + 1} / 5`, width - margin, cy)
+    }
+
+    // Center Countdown
+    let timeText = '0:10'
+    if (phase === 'vote') {
+      const elapsed = Math.max(0, nowMs - phaseStartedAtMs)
+      const remaining = Math.max(0, 10_000 - elapsed)
+      const secs = Math.ceil(remaining / 1000)
+      timeText = `0:${secs.toString().padStart(2, '0')}`
+    } else if (phase === 'intro') {
+      timeText = '0:10'
+    } else if (phase === 'locked') {
+      timeText = '0:00'
+    }
+
+    if (phase !== 'name') {
+      ctx.textAlign = 'center'
+      ctx.fillStyle = COLORS.text
+      ctx.font = `700 ${Math.round(u * SIZES_U.countdown)}px ${FONTS.display}`
+      ctx.fillText(timeText, width / 2, cy)
+    }
+
+    // 2. Center Moment Card: 36% of W, 19u..47u
+    const cardW = width * 0.36
+    const cardH = u * 28
+    const cardCx = width / 2
+    const cardCy = u * 33
+
+    drawMomentCard(ctx, {
+      cx: cardCx,
+      cy: cardCy,
+      width: cardW,
+      height: cardH,
+      moment: currentMoment,
+      isReveal: false,
+      revealElapsedMs: 0,
+      junieReadText: null,
+      isProLocked: phase === 'locked',
+      isProNameEntry: phase === 'name',
+      proName,
+      reducedMotion,
+      u,
+    })
+
+    // 3. Lower half: keycaps showing current pro pick (no vote bars)
+    if (phase !== 'name') {
+      const startY = u * 51.5
+      const rowPitch = u * 10.5
+      const keycapSize = u * SIZES_U.keycap
+      const labelGap = u * 2
+
+      // Left Keys (A S D F)
+      LEFT_KEYS.forEach((key, index) => {
+        const ending = LEFT_KEY_BINDINGS[key]
+        const rowTop = startY + index * rowPitch
+        const isSelected = currentPick === ending
+
+        const keycapX = margin
+        const keycapY = rowTop + u * 1.25
+        drawKeycap(ctx, keycapX + keycapSize / 2, keycapY + keycapSize / 2, keycapSize, key, 'left', isSelected, u)
+
+        const labelX = margin + keycapSize + labelGap
+        const labelY = rowTop + u * 2.5
+        ctx.save()
+        ctx.font = `500 ${Math.round(u * SIZES_U.calls)}px ${FONTS.display}`
+        ctx.textBaseline = 'middle'
+        ctx.textAlign = 'left'
+        ctx.fillStyle = isSelected ? COLORS.text : COLORS.text2
+        ctx.fillText(CALL_LABELS[ending], labelX, labelY)
+        ctx.restore()
+      })
+
+      // Right Keys (H J K L)
+      RIGHT_KEYS.forEach((key, index) => {
+        const ending = RIGHT_KEY_BINDINGS[key]
+        const rowTop = startY + index * rowPitch
+        const isSelected = currentPick === ending
+
+        const keycapX = width - margin - keycapSize
+        const keycapY = rowTop + u * 1.25
+        drawKeycap(ctx, keycapX + keycapSize / 2, keycapY + keycapSize / 2, keycapSize, key, 'right', isSelected, u)
+
+        const labelRightX = width - margin - keycapSize - labelGap
+        const labelY = rowTop + u * 2.5
+        ctx.save()
+        ctx.font = `500 ${Math.round(u * SIZES_U.calls)}px ${FONTS.display}`
+        ctx.textBaseline = 'middle'
+        ctx.textAlign = 'right'
+        ctx.fillStyle = isSelected ? COLORS.text : COLORS.text2
+        ctx.fillText(CALL_LABELS[ending], labelRightX, labelY)
+        ctx.restore()
+      })
+    }
+
+    ctx.restore()
+  }
+
   private renderOperatorConfirmDialog(
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number,
     u: number
   ): void {
+    const cx = width / 2
+    const cy = height / 2
+    const dialogW = width * 0.5
+    const dialogH = u * 24
+
     ctx.save()
 
-    // 1. Semi-transparent dark backdrop scrim
+    // Semi-transparent overlay backdrop
     ctx.fillStyle = 'rgba(10, 14, 20, 0.85)'
     ctx.fillRect(0, 0, width, height)
 
-    // 2. Centered dialog box
-    const boxW = Math.min(width * 0.72, u * 74)
-    const boxH = u * 28
-    const boxX = (width - boxW) / 2
-    const boxY = (height - boxH) / 2
-    const cx = width / 2
-
-    // Background panel: raised
+    // Dialog Box
     ctx.fillStyle = COLORS.raised
-    ctx.fillRect(boxX, boxY, boxW, boxH)
+    ctx.strokeStyle = COLORS.spike
+    ctx.lineWidth = Math.max(2, u * 0.3)
+    roundedRect(ctx, cx - dialogW / 2, cy - dialogH / 2, dialogW, dialogH, u * 1.5)
+    ctx.fill()
+    ctx.stroke()
 
-    // Border: hairline
-    ctx.strokeStyle = COLORS.hairline
-    ctx.lineWidth = Math.max(1, Math.round(u * 0.25))
-    ctx.strokeRect(boxX, boxY, boxW, boxH)
-
-    // Header badge: Operator
+    // Dialog Header
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = COLORS.spike
-    ctx.font = `700 ${Math.round(u * 2.8)}px ${FONTS.display}`
-    ctx.fillText('OPERATOR RESET', cx, boxY + u * 5)
+    ctx.font = `700 ${Math.round(u * 3.5)}px ${FONTS.display}`
+    ctx.fillText('OPERATOR RESET', cx, cy - u * 6.0)
 
-    // Main Question
+    // Dialog Title
     ctx.fillStyle = COLORS.text
-    ctx.font = `700 ${Math.round(u * 5.2)}px ${FONTS.display}`
-    ctx.fillText("CLEAR TODAY'S TALLY?", cx, boxY + u * 11)
+    ctx.font = `700 ${Math.round(u * 5.0)}px ${FONTS.display}`
+    ctx.fillText("CLEAR TODAY'S TALLY?", cx, cy - u * 1.0)
 
-    // Primary Action instruction
+    // Instruction Prompt
     ctx.fillStyle = COLORS.text2
-    ctx.font = `500 ${Math.round(u * 3.4)}px ${FONTS.text}`
-    ctx.fillText('Press Y to confirm reset', cx, boxY + u * 17.5)
-
-    // Cancel instruction
-    ctx.fillStyle = COLORS.muted
-    ctx.font = `500 ${Math.round(u * 2.8)}px ${FONTS.text}`
-    ctx.fillText('Press any other key to cancel', cx, boxY + u * 22.5)
+    ctx.font = `500 ${Math.round(u * 3.0)}px ${FONTS.text}`
+    ctx.fillText('Press [Y] to confirm or any other key to cancel', cx, cy + u * 4.5)
 
     ctx.restore()
   }
 
-  private smoothBend(targetBend: number, nowMs: number): number {
+  private smoothBend(target: number, nowMs: number): number {
     if (this.lastBendUpdateMs === 0) {
-      this.lastSeamBend = targetBend
       this.lastBendUpdateMs = nowMs
-      return targetBend
+      this.lastSeamBend = target
+      return target
     }
 
-    const dt = Math.max(0, Math.min(200, nowMs - this.lastBendUpdateMs))
+    const dt = Math.max(0, Math.min(100, nowMs - this.lastBendUpdateMs))
     this.lastBendUpdateMs = nowMs
-    const alpha = Math.min(1, dt / 200)
-    this.lastSeamBend = this.lastSeamBend + (targetBend - this.lastSeamBend) * alpha
+
+    const factor = 1 - Math.exp(-dt / 120)
+    this.lastSeamBend += (target - this.lastSeamBend) * factor
     return this.lastSeamBend
   }
 }
 
-/**
- * Singleton renderer instance.
- */
 export const renderer = new GameRenderer()

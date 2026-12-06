@@ -31,6 +31,7 @@ export interface MatchLayout {
     readonly rightLabel: Rect
     readonly rightScore: Rect
     readonly countdown: Rect
+    readonly proScore: Rect
   }
   readonly card: {
     readonly bounds: Rect
@@ -38,6 +39,7 @@ export interface MatchLayout {
     readonly schematic: Rect
     readonly revealTitle: Rect
     readonly revealEnding: Rect
+    readonly revealProLine: Rect
     readonly revealJunieRead: Rect
   }
   readonly calls: {
@@ -50,12 +52,25 @@ export interface MatchLayout {
   }
 }
 
+export interface FinalLayout {
+  readonly width: number
+  readonly height: number
+  readonly u: number
+  readonly winnerTitle: Rect
+  readonly finalScore: Rect
+  readonly bestStreak: Rect
+  readonly leftProResult: Rect
+  readonly rightProResult: Rect
+  readonly returnPrompt: Rect
+}
+
 export interface AttractLayout {
   readonly width: number
   readonly height: number
   readonly u: number
   readonly title: Rect
   readonly subtitle: Rect
+  readonly playProPrompt: Rect
   readonly leftHeader: Rect
   readonly rightHeader: Rect
   readonly leftKeycaps: readonly Rect[]
@@ -90,7 +105,7 @@ function estimateTextWidth(text: string, fontSize: number): number {
 
 /**
  * Computes exact match screen layout for any viewport width and height.
- * All positions follow docs/STYLE.md and Task 12 rules:
+ * All positions follow docs/STYLE.md and Task 12 & 15 rules:
  * - u = height / 100
  * - Top bar: 3u..17u
  * - Moment card: centred, 36% of W, 19u..47u
@@ -140,12 +155,20 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
     height: 12 * u,
   }
 
-  const countdownWidth = estimateTextWidth('0:10', 14 * u)
+  const countdownWidth = estimateTextWidth('0:10', 12 * u)
   const countdown: Rect = {
     x: seamX - countdownWidth / 2,
-    y: 3 * u,
+    y: 2.5 * u,
     width: countdownWidth,
-    height: 14 * u,
+    height: 11 * u,
+  }
+
+  const proScoreWidth = estimateTextWidth('Pro 5', 3.2 * u)
+  const proScore: Rect = {
+    x: seamX - proScoreWidth / 2,
+    y: 13.8 * u,
+    width: proScoreWidth,
+    height: 3.2 * u,
   }
 
   // 2. Moment Card: 19u..47u, 36% of W
@@ -205,21 +228,27 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
   // Card Reveal elements
   const revealTitle: Rect = {
     x: cardX + 2 * u,
-    y: cardY + 2.5 * u,
+    y: cardY + 2.0 * u,
     width: cardW - 4 * u,
     height: 3.5 * u,
   }
   const revealEnding: Rect = {
     x: cardX + 2 * u,
-    y: cardY + 7.5 * u,
+    y: cardY + 6.5 * u,
     width: cardW - 4 * u,
-    height: 8.0 * u,
+    height: 7.2 * u,
+  }
+  const revealProLine: Rect = {
+    x: cardX + 2 * u,
+    y: cardY + 14.5 * u,
+    width: cardW - 4 * u,
+    height: 3.5 * u,
   }
   const revealJunieRead: Rect = {
     x: cardX + 2 * u,
-    y: cardY + 18.0 * u,
+    y: cardY + 19.5 * u,
     width: cardW - 4 * u,
-    height: 7.0 * u,
+    height: 6.5 * u,
   }
 
   // 3. Calls: 51.5u..93.0u, four rows of 10u
@@ -253,21 +282,21 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
       height: labelFontSize,
     }
 
-    const barStartX = labelX
-    const barEndX = seamX - centerMargin - countWidth - 1.0 * u
-    const barWidth = Math.max(10 * u, barEndX - barStartX)
+    const barY = rowY + 6.0 * u
+    const maxBarRight = halfWidth - centerMargin
+    const barWidth = Math.max(10 * u, maxBarRight - labelX - countWidth - 1.5 * u)
     const bar: Rect = {
-      x: barStartX,
-      y: rowY + 6.0 * u,
+      x: labelX,
+      y: barY,
       width: barWidth,
       height: barHeight,
     }
 
     const count: Rect = {
-      x: barStartX + barWidth + 0.8 * u,
-      y: rowY + 5.0 * u,
+      x: labelX + barWidth + 1.5 * u,
+      y: barY - 0.5 * u,
       width: countWidth,
-      height: 3.5 * u,
+      height: 2.6 * u,
     }
 
     return { ending, keycap, label, bar, count }
@@ -275,55 +304,58 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
 
   const rightCalls: CallRowLayout[] = ENDINGS_ORDER.map((ending, i) => {
     const rowY = callRowStart + i * callRowPitch
+    const keycapX = width - margin - keycapSize
     const keycap: Rect = {
-      x: width - margin - keycapSize,
+      x: keycapX,
       y: rowY + 1.25 * u,
       width: keycapSize,
       height: keycapSize,
     }
 
-    const labelRightX = width - margin - keycapSize - labelGap
     const labelText = CALL_LABELS[ending]
     const labelW = estimateTextWidth(labelText, labelFontSize)
+    const labelX = width - margin - keycapSize - labelGap - labelW
     const label: Rect = {
-      x: labelRightX - labelW,
+      x: labelX,
       y: rowY + 0.8 * u,
       width: labelW,
       height: labelFontSize,
     }
 
-    const barRightEndX = labelRightX
-    const barLeftStartX = seamX + centerMargin + countWidth + 1.0 * u
-    const barWidth = Math.max(10 * u, barRightEndX - barLeftStartX)
-    const bar: Rect = {
-      x: barRightEndX - barWidth,
-      y: rowY + 6.0 * u,
-      width: barWidth,
-      height: barHeight,
-    }
+    const minBarLeft = halfWidth + centerMargin
+    const barTrackStartX = minBarLeft + countWidth + 1.5 * u
+    const barWidth = Math.max(10 * u, labelX + labelW - barTrackStartX)
+    const barY = rowY + 6.0 * u
 
     const count: Rect = {
-      x: barRightEndX - barWidth - countWidth - 0.8 * u,
-      y: rowY + 5.0 * u,
+      x: minBarLeft,
+      y: barY - 0.5 * u,
       width: countWidth,
-      height: 3.5 * u,
+      height: 2.6 * u,
+    }
+
+    const bar: Rect = {
+      x: barTrackStartX,
+      y: barY,
+      width: barWidth,
+      height: barHeight,
     }
 
     return { ending, keycap, label, bar, count }
   })
 
-  // 4. Seam: 47u..100u, width 0.8u, max bend 10% of half width
-  const seamBandWidth = 0.8 * u
+  // 4. Seam bounds: 47u..100u, width 0.8u
   const restBounds: Rect = {
-    x: seamX - seamBandWidth / 2,
+    x: seamX - 0.4 * u,
     y: 47 * u,
-    width: seamBandWidth,
+    width: 0.8 * u,
     height: 53 * u,
   }
+
   const sweptBounds: Rect = {
-    x: seamX - maxSeamShift - seamBandWidth / 2,
+    x: seamX - maxSeamShift - 0.4 * u,
     y: 47 * u,
-    width: 2 * maxSeamShift + seamBandWidth,
+    width: 2 * maxSeamShift + 0.8 * u,
     height: 53 * u,
   }
 
@@ -338,6 +370,7 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
       rightLabel,
       rightScore,
       countdown,
+      proScore,
     },
     card: {
       bounds: cardBounds,
@@ -345,6 +378,7 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
       schematic,
       revealTitle,
       revealEnding,
+      revealProLine,
       revealJunieRead,
     },
     calls: {
@@ -359,6 +393,74 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
 }
 
 /**
+ * Computes layout for final match screen elements.
+ */
+export function computeFinalLayout(width: number, height: number): FinalLayout {
+  const u = height / 100
+  const cx = width / 2
+
+  const titleW = estimateTextWidth('MATCH DRAW', 12 * u)
+  const winnerTitle: Rect = {
+    x: cx - titleW / 2,
+    y: 24 * u,
+    width: titleW,
+    height: 12 * u,
+  }
+
+  const scoreW = estimateTextWidth('3 — 2', 8 * u)
+  const finalScore: Rect = {
+    x: cx - scoreW / 2,
+    y: 38 * u,
+    width: scoreW,
+    height: 8 * u,
+  }
+
+  const streakW = estimateTextWidth('Best streak: Left 3   Right 2', 4 * u)
+  const bestStreak: Rect = {
+    x: cx - streakW / 2,
+    y: 50 * u,
+    width: streakW,
+    height: 4.5 * u,
+  }
+
+  const leftProW = estimateTextWidth('Left beat the pro 4 to 3', 3.6 * u)
+  const leftProResult: Rect = {
+    x: cx - leftProW / 2,
+    y: 59 * u,
+    width: leftProW,
+    height: 4 * u,
+  }
+
+  const rightProW = estimateTextWidth('Right lost to the pro 2 to 3', 3.6 * u)
+  const rightProResult: Rect = {
+    x: cx - rightProW / 2,
+    y: 66 * u,
+    width: rightProW,
+    height: 4 * u,
+  }
+
+  const returnW = estimateTextWidth('Next match in 10s', 3 * u)
+  const returnPrompt: Rect = {
+    x: cx - returnW / 2,
+    y: 76 * u,
+    width: returnW,
+    height: 3.5 * u,
+  }
+
+  return {
+    width,
+    height,
+    u,
+    winnerTitle,
+    finalScore,
+    bestStreak,
+    leftProResult,
+    rightProResult,
+    returnPrompt,
+  }
+}
+
+/**
  * Returns all distinct, non-container visual rectangles on the match screen
  * to test for zero unwanted overlaps.
  */
@@ -369,6 +471,7 @@ export function getMatchVisualRectangles(layout: MatchLayout): NamedRect[] {
   rects.push({ id: 'topBarLeftLabel', role: 'text', ...layout.topBar.leftLabel })
   rects.push({ id: 'topBarLeftScore', role: 'text', ...layout.topBar.leftScore })
   rects.push({ id: 'topBarCountdown', role: 'text', ...layout.topBar.countdown })
+  rects.push({ id: 'topBarProScore', role: 'text', ...layout.topBar.proScore })
   rects.push({ id: 'topBarRightScore', role: 'text', ...layout.topBar.rightScore })
   rects.push({ id: 'topBarRightLabel', role: 'text', ...layout.topBar.rightLabel })
 
@@ -418,8 +521,17 @@ export function computeAttractLayout(width: number, height: number): AttractLayo
   const subtitleW = estimateTextWidth(subtitleText, 3.6 * u)
   const subtitle: Rect = {
     x: cx - subtitleW / 2,
-    y: 24 * u,
+    y: 23 * u,
     width: subtitleW,
+    height: 4 * u,
+  }
+
+  const playProText = 'Play the pro: V1C'
+  const playProW = estimateTextWidth(playProText, 3.6 * u)
+  const playProPrompt: Rect = {
+    x: cx - playProW / 2,
+    y: 30 * u,
+    width: playProW,
     height: 4 * u,
   }
 
@@ -459,8 +571,7 @@ export function computeAttractLayout(width: number, height: number): AttractLayo
     height: keycapSize,
   }))
 
-  const startText = 'Press any key to start'
-  const startW = estimateTextWidth(startText, 3.6 * u)
+  const startW = estimateTextWidth('Press any key to start', 3.6 * u)
   const startPrompt: Rect = {
     x: cx - startW / 2,
     y: 82 * u,
@@ -468,33 +579,27 @@ export function computeAttractLayout(width: number, height: number): AttractLayo
     height: 4 * u,
   }
 
-  const packText = 'Sample moments'
-  const packW = estimateTextWidth(packText, 2.8 * u)
+  const packW = estimateTextWidth('Pro moments from real matches', 2.8 * u)
   const packStatus: Rect = {
     x: cx - packW / 2,
-    y: 89 * u,
+    y: 88 * u,
     width: packW,
     height: 3.5 * u,
   }
 
-  // Seam on attract is drawn only below instruction line and above start prompt
-  const seamBandWidth = 0.8 * u
-  const seamStartY = 29 * u
-  const seamEndY = 81 * u
-  const attractHalfWidth = width / 2
-  const attractMaxSeamShift = 0.10 * attractHalfWidth
-
-  const seamRestBounds: Rect = {
-    x: cx - seamBandWidth / 2,
-    y: seamStartY,
-    width: seamBandWidth,
-    height: seamEndY - seamStartY,
+  const maxSeamShift = 0.45 * (width / 2) * 0.18
+  const restBounds: Rect = {
+    x: cx - 0.4 * u,
+    y: 35 * u,
+    width: 0.8 * u,
+    height: 46 * u,
   }
-  const seamSweptBounds: Rect = {
-    x: cx - attractMaxSeamShift - seamBandWidth / 2,
-    y: seamStartY,
-    width: 2 * attractMaxSeamShift + seamBandWidth,
-    height: seamEndY - seamStartY,
+
+  const sweptBounds: Rect = {
+    x: cx - maxSeamShift - 0.4 * u,
+    y: 35 * u,
+    width: 2 * maxSeamShift + 0.8 * u,
+    height: 46 * u,
   }
 
   return {
@@ -503,6 +608,7 @@ export function computeAttractLayout(width: number, height: number): AttractLayo
     u,
     title,
     subtitle,
+    playProPrompt,
     leftHeader,
     rightHeader,
     leftKeycaps,
@@ -510,8 +616,8 @@ export function computeAttractLayout(width: number, height: number): AttractLayo
     startPrompt,
     packStatus,
     seam: {
-      restBounds: seamRestBounds,
-      sweptBounds: seamSweptBounds,
+      restBounds,
+      sweptBounds,
     },
   }
 }

@@ -11,6 +11,11 @@ export interface CardOptions {
   readonly isReveal: boolean
   readonly revealElapsedMs: number
   readonly junieReadText: string | null
+  readonly proCallText?: string | null
+  readonly isProCorrect?: boolean
+  readonly isProLocked?: boolean
+  readonly isProNameEntry?: boolean
+  readonly proName?: string
   readonly reducedMotion: boolean
   readonly u: number
 }
@@ -37,6 +42,11 @@ export function drawMomentCard(
     isReveal,
     revealElapsedMs,
     junieReadText,
+    proCallText = null,
+    isProCorrect = false,
+    isProLocked = false,
+    isProNameEntry = false,
+    proName = '',
     reducedMotion,
     u,
   } = options
@@ -80,7 +90,30 @@ export function drawMomentCard(
   ctx.lineWidth = Math.max(1.5, u * 0.25)
   ctx.stroke()
 
-  if (!showBackFace) {
+  if (isProNameEntry) {
+    // Pro Name Entry Face
+    ctx.font = `500 ${Math.round(u * 3.6)}px ${FONTS.text}`
+    ctx.fillStyle = COLORS.text2
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('Enter pro initials (1-3 letters)', 0, -halfH + u * 6.5)
+
+    const displayName = proName.length > 0 ? proName : '___'
+    ctx.font = `700 ${Math.round(u * 9.0)}px ${FONTS.display}`
+    ctx.fillStyle = COLORS.text
+    ctx.fillText(displayName, 0, u * 0.5)
+
+    ctx.font = `500 ${Math.round(u * 3.0)}px ${FONTS.text}`
+    ctx.fillStyle = COLORS.muted
+    ctx.fillText('Press Enter to save', 0, halfH - u * 5.5)
+  } else if (isProLocked) {
+    // Pick locked face during pro recording
+    ctx.font = `700 ${Math.round(u * 7.0)}px ${FONTS.display}`
+    ctx.fillStyle = COLORS.text
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('Pick locked', 0, 0)
+  } else if (!showBackFace) {
     // Front Face: Fact chips (2x2 grid) + Dot Schematic
     const chipPadX = u * 1.5
     const chipPadY = u * 1.4
@@ -136,14 +169,23 @@ export function drawMomentCard(
     ctx.fillStyle = COLORS.text2
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText('Real ending', 0, -halfH + u * 4.5)
+    ctx.fillText('Real ending', 0, -halfH + u * 4.2)
 
     // Main Reveal Ending in 7u type
     ctx.font = `700 ${Math.round(u * 7.0)}px ${FONTS.display}`
     ctx.fillStyle = moment.ending === 'choke' ? COLORS.muted : COLORS.text
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(outcomeText, 0, -halfH + u * 12.0)
+    ctx.fillText(outcomeText, 0, -halfH + u * 11.2)
+
+    // Pro line before Junie's read: "V1C called: Goes down" (muted #4A6580 when wrong, #D4E4F7 when right)
+    if (proCallText) {
+      ctx.font = `500 ${Math.round(u * 2.8)}px ${FONTS.text}`
+      ctx.fillStyle = isProCorrect ? COLORS.text : COLORS.muted
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(proCallText, 0, halfH - (junieReadText ? u * 7.2 : u * 4.2))
+    }
 
     // Junie's read as the last line inside the card
     if (junieReadText) {
@@ -151,7 +193,7 @@ export function drawMomentCard(
       ctx.fillStyle = COLORS.text2
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(junieReadText, 0, halfH - u * 4.5)
+      ctx.fillText(junieReadText, 0, halfH - u * 3.6)
     }
   }
 

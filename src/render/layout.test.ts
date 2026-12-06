@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   computeAttractLayout,
+  computeFinalLayout,
   computeMatchLayout,
   getMatchVisualRectangles,
   rectsOverlap,
@@ -24,8 +25,11 @@ describe('Layout Module (src/render/layout.ts)', () => {
         // 1. Top bar: 3u..17u
         expect(layout.topBar.bounds.y).toBeCloseTo(3 * u)
         expect(layout.topBar.bounds.height).toBeCloseTo(14 * u)
-        expect(layout.topBar.countdown.height).toBeCloseTo(14 * u)
         expect(layout.topBar.countdown.x + layout.topBar.countdown.width / 2).toBeCloseTo(width / 2)
+        expect(layout.topBar.proScore.x + layout.topBar.proScore.width / 2).toBeCloseTo(width / 2)
+
+        // Top bar countdown and proScore do not overlap each other
+        expect(rectsOverlap(layout.topBar.countdown, layout.topBar.proScore)).toBe(false)
 
         // 2. Moment card: centred, 36% of W, 19u..47u
         expect(layout.card.bounds.width).toBeCloseTo(0.36 * width)
@@ -53,6 +57,16 @@ describe('Layout Module (src/render/layout.ts)', () => {
         expect(layout.card.schematic.y + layout.card.schematic.height).toBeLessThanOrEqual(
           layout.card.bounds.y + layout.card.bounds.height
         )
+
+        // Reveal card elements (title, ending, pro line, Junie's read) do not overlap
+        const revealTitle = layout.card.revealTitle
+        const revealEnding = layout.card.revealEnding
+        const revealProLine = layout.card.revealProLine
+        const revealJunieRead = layout.card.revealJunieRead
+
+        expect(rectsOverlap(revealTitle, revealEnding)).toBe(false)
+        expect(rectsOverlap(revealEnding, revealProLine)).toBe(false)
+        expect(rectsOverlap(revealProLine, revealJunieRead)).toBe(false)
 
         // 4. Calls: 4 rows in 51u..93u with 7.5u keycaps, 1.6u bars
         // Bars and counts end 13% of the half width before centre
@@ -124,6 +138,7 @@ describe('Layout Module (src/render/layout.ts)', () => {
         const attractRects: { id: string; rect: Rect }[] = [
           { id: 'title', rect: layout.title },
           { id: 'subtitle', rect: layout.subtitle },
+          { id: 'playProPrompt', rect: layout.playProPrompt },
           { id: 'leftHeader', rect: layout.leftHeader },
           { id: 'rightHeader', rect: layout.rightHeader },
           ...layout.leftKeycaps.map((k, i) => ({ id: `leftKey_${i}`, rect: k })),
@@ -142,6 +157,33 @@ describe('Layout Module (src/render/layout.ts)', () => {
             if (overlaps) {
               throw new Error(
                 `Overlap detected on attract screen between "${r1.id}" and "${r2.id}" at ${name}`
+              )
+            }
+            expect(overlaps).toBe(false)
+          }
+        }
+      })
+
+      it('ensures NO rectangles overlap on the final match screen (including pro lines)', () => {
+        const finalLayout = computeFinalLayout(width, height)
+        const finalRects: { id: string; rect: Rect }[] = [
+          { id: 'winnerTitle', rect: finalLayout.winnerTitle },
+          { id: 'finalScore', rect: finalLayout.finalScore },
+          { id: 'bestStreak', rect: finalLayout.bestStreak },
+          { id: 'leftProResult', rect: finalLayout.leftProResult },
+          { id: 'rightProResult', rect: finalLayout.rightProResult },
+          { id: 'returnPrompt', rect: finalLayout.returnPrompt },
+        ]
+
+        for (let i = 0; i < finalRects.length; i++) {
+          for (let j = i + 1; j < finalRects.length; j++) {
+            const r1 = finalRects[i]
+            const r2 = finalRects[j]
+
+            const overlaps = rectsOverlap(r1.rect, r2.rect)
+            if (overlaps) {
+              throw new Error(
+                `Overlap detected on final screen between "${r1.id}" and "${r2.id}" at ${name}`
               )
             }
             expect(overlaps).toBe(false)

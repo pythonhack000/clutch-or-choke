@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createMatch } from '../game/match'
+import { formatProComparison, proScore } from '../game/pro'
 import type { Moment } from '../game/moment'
 import {
   CALL_LABELS,
@@ -225,6 +226,146 @@ describe('GameRenderer Execution', () => {
     }).not.toThrow()
     expect(ctx.fillText).toHaveBeenCalledWith('OPERATOR RESET', expect.any(Number), expect.any(Number))
     expect(ctx.fillText).toHaveBeenCalledWith("CLEAR TODAY'S TALLY?", expect.any(Number), expect.any(Number))
+  })
+
+  it('renders pro mode elements on attract, match, reveal, final, and pro recording', () => {
+    const ctx = createMockContext()
+    const r = new GameRenderer()
+    const proRun = {
+      name: 'V1C',
+      seed: 42,
+      picks: ['fight' as const, 'spike' as const, 'choke' as const, 'save' as const, 'fight' as const],
+    }
+
+    // 1. Attract screen with pro run
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, {
+        state: null,
+        isAttract: true,
+        proRun,
+      })
+    }).not.toThrow()
+    expect(ctx.fillText).toHaveBeenCalledWith('Play the pro: V1C', expect.any(Number), expect.any(Number))
+
+    // 2. Match with pro run (pro score in header)
+    const match = createMatch(sampleMoments, 42, 1000)
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, {
+        state: match,
+        proRun,
+      })
+    }).not.toThrow()
+    expect(ctx.fillText).toHaveBeenCalledWith('Pro 0', expect.any(Number), expect.any(Number))
+
+    // 3. Reveal with pro run (pro call line on card)
+    const revealState = {
+      ...match,
+      phase: 'reveal' as const,
+      momentIndex: 0,
+      nowMs: 14000,
+      lastRound: {
+        left: { call: 'fight' as const, correct: true },
+        right: { call: 'choke' as const, correct: false },
+      },
+    }
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, {
+        state: revealState,
+        proRun,
+      })
+    }).not.toThrow()
+    expect(ctx.fillText).toHaveBeenCalledWith('V1C called: Wins the fight', expect.any(Number), expect.any(Number))
+
+    // 4. Final screen with pro comparisons
+    const finalState = {
+      ...match,
+      phase: 'final' as const,
+      winner: 'left' as const,
+      score: { left: 4, right: 2 },
+      bestStreak: { left: 4, right: 2 },
+      nowMs: 20000,
+    }
+    const expectedProScore = proScore(proRun, finalState)
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, {
+        state: finalState,
+        proRun,
+      })
+    }).not.toThrow()
+    expect(ctx.fillText).toHaveBeenCalledWith(
+      formatProComparison('left', 4, expectedProScore),
+      expect.any(Number),
+      expect.any(Number)
+    )
+    expect(ctx.fillText).toHaveBeenCalledWith(
+      formatProComparison('right', 2, expectedProScore),
+      expect.any(Number),
+      expect.any(Number)
+    )
+
+    // 5. Pro recording screen in vote, locked, and name entry phases
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, {
+        state: null,
+        proRecording: {
+          phase: 'vote',
+          momentIndex: 0,
+          moments: sampleMoments,
+          currentMoment: sampleMoments[0],
+          currentPick: 'fight',
+          picks: [null, null, null, null, null],
+          proName: '',
+          seed: 42,
+          phaseStartedAtMs: 0,
+          nowMs: 5000,
+          isCompleted: false,
+          completedRun: null,
+        },
+      })
+    }).not.toThrow()
+    expect(ctx.fillText).toHaveBeenCalledWith('Pro picks', expect.any(Number), expect.any(Number))
+
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, {
+        state: null,
+        proRecording: {
+          phase: 'locked',
+          momentIndex: 0,
+          moments: sampleMoments,
+          currentMoment: sampleMoments[0],
+          currentPick: 'fight',
+          picks: ['fight', null, null, null, null],
+          proName: '',
+          seed: 42,
+          phaseStartedAtMs: 0,
+          nowMs: 14000,
+          isCompleted: false,
+          completedRun: null,
+        },
+      })
+    }).not.toThrow()
+    expect(ctx.fillText).toHaveBeenCalledWith('Pick locked', expect.any(Number), expect.any(Number))
+
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, {
+        state: null,
+        proRecording: {
+          phase: 'name',
+          momentIndex: 4,
+          moments: sampleMoments,
+          currentMoment: sampleMoments[4],
+          currentPick: 'fight',
+          picks: ['fight', 'spike', 'choke', 'save', 'fight'],
+          proName: 'V1C',
+          seed: 42,
+          phaseStartedAtMs: 0,
+          nowMs: 70000,
+          isCompleted: false,
+          completedRun: null,
+        },
+      })
+    }).not.toThrow()
+    expect(ctx.fillText).toHaveBeenCalledWith('V1C', expect.any(Number), expect.any(Number))
   })
 
   it('exports singleton renderer', () => {

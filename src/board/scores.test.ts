@@ -34,6 +34,8 @@ describe('createEmptyDayScores', () => {
       draws: 0,
       bestStreak: 0,
       totalMatches: 0,
+      sidesBeatPro: 0,
+      totalProSides: 0,
       updatedAtMs: 1000,
     })
   })
@@ -143,6 +145,26 @@ describe('recordMatch', () => {
     expect(next.totalMatches).toBe(1)
     expect(next.bestStreak).toBe(3)
   })
+  it('records pro match outcomes and tracks sides that beat the pro', () => {
+    let state = createEmptyDayScores('2026-12-06')
+    // Match 1: Pro scored 3. Left scored 4 (beats pro), Right scored 2 (loses)
+    state = recordMatch(state, {
+      winner: 'left',
+      score: { left: 4, right: 2 },
+      proScore: 3,
+    })
+    expect(state.sidesBeatPro).toBe(1)
+    expect(state.totalProSides).toBe(2)
+
+    // Match 2: Pro scored 2. Left scored 3 (beats pro), Right scored 3 (beats pro)
+    state = recordMatch(state, {
+      winner: 'draw',
+      score: { left: 3, right: 3 },
+      proScore: 2,
+    })
+    expect(state.sidesBeatPro).toBe(3)
+    expect(state.totalProSides).toBe(4)
+  })
 })
 
 describe('clearDayScores', () => {
@@ -154,6 +176,8 @@ describe('clearDayScores', () => {
       draws: 2,
       bestStreak: 5,
       totalMatches: 20,
+      sidesBeatPro: 15,
+      totalProSides: 40,
       updatedAtMs: 123456,
     }
 
@@ -165,6 +189,8 @@ describe('clearDayScores', () => {
       draws: 0,
       bestStreak: 0,
       totalMatches: 0,
+      sidesBeatPro: 0,
+      totalProSides: 0,
       updatedAtMs: 789000,
     })
   })

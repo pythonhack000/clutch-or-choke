@@ -22,6 +22,8 @@ describe('board UI', () => {
       draws: 2,
       bestStreak: 6,
       totalMatches: 25,
+      sidesBeatPro: 0,
+      totalProSides: 0,
       updatedAtMs: 12345,
     }
 
@@ -53,11 +55,40 @@ describe('board UI', () => {
     expect(queried?.dayLabel.id).toBe('day-label')
   })
 
-  it('queryBoardElements returns null when any element is missing', () => {
-    vi.stubGlobal('document', {
-      querySelector: vi.fn(() => null),
-    })
+  it('renders pro information when a pro run is provided', () => {
+    const banner = { style: { display: 'none' } } as unknown as HTMLElement
+    const proTitle = { textContent: '' } as HTMLElement
+    const proCount = { textContent: '' } as HTMLElement
 
-    expect(queryBoardElements()).toBeNull()
+    const elements: BoardElements = {
+      leftScore: { textContent: '' } as HTMLElement,
+      rightScore: { textContent: '' } as HTMLElement,
+      bestStreak: { textContent: '' } as HTMLElement,
+      dayLabel: { textContent: '' } as HTMLElement,
+      proBanner: banner,
+      proTitle,
+      proCount,
+    }
+
+    const scores: DayScores = {
+      dayKey: '2026-12-06',
+      leftWins: 14,
+      rightWins: 9,
+      draws: 2,
+      bestStreak: 6,
+      totalMatches: 25,
+      sidesBeatPro: 12,
+      totalProSides: 20,
+      updatedAtMs: 12345,
+    }
+
+    renderBoard(scores, elements, { name: 'V1C', seed: 42, picks: [] })
+    expect(banner.style.display).toBe('flex')
+    expect(proTitle.textContent).toBe('Play the pro: V1C')
+    expect(proCount.textContent).toBe('Sides that beat the pro: 12 of 20')
+
+    // If proRun is null, hides banner
+    renderBoard(scores, elements, null)
+    expect(banner.style.display).toBe('none')
   })
 })

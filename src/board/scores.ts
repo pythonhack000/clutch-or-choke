@@ -8,6 +8,8 @@ export interface DayScores {
   readonly draws: number
   readonly bestStreak: number
   readonly totalMatches: number
+  readonly sidesBeatPro: number
+  readonly totalProSides: number
   readonly updatedAtMs: number
 }
 
@@ -15,6 +17,7 @@ export interface MatchOutcome {
   readonly winner: Side | 'draw'
   readonly score?: Score
   readonly bestStreak?: Streak | number
+  readonly proScore?: number
 }
 
 /**
@@ -49,13 +52,15 @@ export function createEmptyDayScores(
     draws: 0,
     bestStreak: 0,
     totalMatches: 0,
+    sidesBeatPro: 0,
+    totalProSides: 0,
     updatedAtMs: nowMs,
   }
 }
 
 /**
  * Pure reducer: records a finished match into the day scores,
- * updating win counts, the day's best streak, and match count.
+ * updating win counts, the day's best streak, match count, and pro comparisons.
  */
 export function recordMatch(
   current: DayScores,
@@ -71,6 +76,16 @@ export function recordMatch(
 
   const safeStreak = Math.max(0, Math.floor(matchStreak))
 
+  let sidesBeatPro = current.sidesBeatPro ?? 0
+  let totalProSides = current.totalProSides ?? 0
+
+  if (match.proScore !== undefined && match.score) {
+    const leftBeat = match.score.left > match.proScore
+    const rightBeat = match.score.right > match.proScore
+    sidesBeatPro += (leftBeat ? 1 : 0) + (rightBeat ? 1 : 0)
+    totalProSides += 2
+  }
+
   return {
     dayKey: current.dayKey,
     leftWins: current.leftWins + (match.winner === 'left' ? 1 : 0),
@@ -78,6 +93,8 @@ export function recordMatch(
     draws: current.draws + (match.winner === 'draw' ? 1 : 0),
     bestStreak: Math.max(current.bestStreak, safeStreak),
     totalMatches: current.totalMatches + 1,
+    sidesBeatPro,
+    totalProSides,
     updatedAtMs: nowMs,
   }
 }

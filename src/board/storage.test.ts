@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   _resetStorageForTesting,
+  clearProRun,
   clearTodayScores,
   loadDayScores,
+  loadProRun,
   recordMatchResult,
   saveDayScores,
+  saveProRun,
+  subscribeToProRun,
   subscribeToScores,
 } from './storage'
 import { createEmptyDayScores, type DayScores } from './scores'
+import type { ProRun } from '../game/pro'
 
 describe('storage module', () => {
   let fakeStore: Record<string, any> = {}
@@ -39,6 +44,12 @@ describe('storage module', () => {
                   const putReq: any = {}
                   queueMicrotask(() => putReq.onsuccess?.())
                   return putReq
+                }),
+                delete: vi.fn((key: string) => {
+                  delete fakeStore[key]
+                  const delReq: any = {}
+                  queueMicrotask(() => delReq.onsuccess?.())
+                  return delReq
                 }),
               })),
             })),
@@ -94,6 +105,8 @@ describe('storage module', () => {
       draws: 1,
       bestStreak: 4,
       totalMatches: 6,
+      sidesBeatPro: 1,
+      totalProSides: 2,
       updatedAtMs: 2000,
     }
 
@@ -139,6 +152,8 @@ describe('storage module', () => {
       draws: 0,
       bestStreak: 5,
       totalMatches: 9,
+      sidesBeatPro: 2,
+      totalProSides: 4,
       updatedAtMs: 1000,
     })
 
@@ -151,5 +166,65 @@ describe('storage module', () => {
 
     const loaded = await loadDayScores('2026-12-06')
     expect(loaded).toEqual(cleared)
+  })
+
+  it('saves, loads, clears and broadcasts pro runs', async () => {
+    const proRun: ProRun = {
+      name: 'V1C',
+      seed: 42,
+      picks: ['fight', 'spike', 'choke', 'save', 'fight'],
+    }
+
+    const received: (ProRun | null)[] = []
+    const unsub = subscribeToProRun((run) => {
+      received.push(run)
+    })
+
+    // 1. Initial state is null
+    expect(await loadProRun()).toBeNull()
+
+    // 2. Save pro run
+    await saveProRun(proRun)
+    expect(await loadProRun()).toEqual(proRun)
+    expect(received).toEqual([proRun])
+
+    // 3. Clear pro run
+    await clearProRun()
+    expect(await loadProRun()).toBeNull()
+    expect(received).toEqual([proRun, null])
+
+    unsub()
+  })
+
+  it('operator clearTodayScores does not clear the pro run', async () => {
+    const proRun: ProRun = {
+      name: 'V1C',
+      seed: 42,
+      picks: ['fight', 'spike', 'choke', 'save', 'fight'],
+    }
+
+    await saveProRun(proRun)
+    await saveDayScores({
+      dayKey: '2026-12-06',
+      leftWins: 5,
+      rightWins: 4,
+      draws: 0,
+      bestStreak: 5,
+      totalMatches: 9,
+      sidesBeatPro: 3,
+      totalProSides: 8,
+      updatedAtMs: 1000,
+    })
+
+    await clearTodayScores('2026-12-06', 5000)
+
+    // Scores are cleared
+    const scores = await loadDayScores('2026-12-06')
+    expect(scores.totalMatches).toBe(0)
+    expect(scores.sidesBeatPro).toBe(0)
+
+    // Pro run is preserved
+    const loadedPro = await loadProRun()
+    expect(loadedPro).toEqual(proRun)
   })
 })

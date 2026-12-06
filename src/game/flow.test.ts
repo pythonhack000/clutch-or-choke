@@ -7,11 +7,14 @@ import {
   VOTE_DURATION_MS,
 } from './tuning'
 import {
+  cancelProRecordingFlow,
   createFlow,
   isOperatorConfirmActive,
   keyPressFlow,
   setOperatorConfirm,
+  setProRun,
   startMatchFlow,
+  startProRecordingFlow,
   tickFlow,
 } from './flow'
 import sampleMomentsJson from '../../public/moments.sample.json'
@@ -145,5 +148,44 @@ describe('Screen flow', () => {
 
     flow = setOperatorConfirm(flow, false)
     expect(isOperatorConfirmActive(flow)).toBe(false)
+  })
+
+  it('uses proRun seed when a pro run exists', () => {
+    let flow = createFlow(0)
+    flow = setProRun(flow, {
+      name: 'V1C',
+      seed: 99999,
+      picks: ['fight', 'spike', 'choke', 'save', 'fight'],
+    })
+
+    flow = keyPressFlow(flow, 'a', false, SAMPLE_MOMENTS, 12345, 100)
+    expect(flow.screen).toBe('match')
+    expect(flow.match).not.toBeNull()
+    // Moments picked in match correspond to seed 99999, not 12345
+    const expectedMatch = startMatchFlow(createFlow(0), SAMPLE_MOMENTS, 99999, 100)
+    expect(flow.match?.moments.map((m) => m.id)).toEqual(expectedMatch.match?.moments.map((m) => m.id))
+  })
+
+  it('handles pro recording session and clears pro run on consecutive double shortcut', () => {
+    let flow = createFlow(0)
+    flow = setProRun(flow, {
+      name: 'V1C',
+      seed: 42,
+      picks: [],
+    })
+
+    // First shortcut press on attract enters pro recording
+    flow = startProRecordingFlow(flow, SAMPLE_MOMENTS, 100, 0)
+    expect(flow.screen).toBe('pro_recording')
+    expect(flow.proRecording).not.toBeNull()
+
+    // Cancel back to attract
+    flow = cancelProRecordingFlow(flow, 100)
+    expect(flow.screen).toBe('attract')
+
+    // Second shortcut press on attract with no match in between clears the pro run
+    flow = startProRecordingFlow(flow, SAMPLE_MOMENTS, 100, 200)
+    expect(flow.screen).toBe('attract')
+    expect(flow.proRun).toBeNull()
   })
 })
