@@ -152,3 +152,9 @@ The side whose call matches the real ending scores a point. A match is 5 moments
       count. Add the seam's swept area to the layout overlap tests.
     - Schematic: opponent dots in one row (or two rows for 4-5) spaced 4.4u apart, never touching.
     - "Left" and "Right" in sentence case next to the scores.
+14. **Sampled sound effects.** Use the CC0 files in `public/sfx/` (see CREDITS.md): `start.mp3` when
+    a match starts, `vote.mp3` on each counted vote (at most one play per 60 ms, volume 0.35),
+    `tick.mp3` for each of the last 3 vote seconds, `reveal.mp3` when the card turns, `right.mp3`
+    for a side's right call and `wrong.mp3` for a wrong one. Decode them once into AudioBuffers
+    after the first key press. Keep the synthesised crowd swell layered under `right.mp3`. M still
+    toggles mute. Remove the other synthesised sounds.
