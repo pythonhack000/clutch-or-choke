@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initGame, loadMomentsPack } from './main'
 import { isMuted, sfx } from './audio/sfx'
+import * as storage from './board/storage'
 import sampleMomentsJson from '../public/moments.sample.json'
 
 describe('loadMomentsPack', () => {
@@ -169,6 +170,116 @@ describe('initGame and sound interactions', () => {
     mockWindow.dispatchEvent({ type: 'keydown', key: 'M' })
     expect(toggleMuteSpy).toHaveBeenCalledTimes(2)
     expect(isMuted()).toBe(false)
+
+    game.destroy()
+  })
+
+  it('triggers operator confirm dialog and clears today scores on Y confirmation', async () => {
+    const clearTodayScoresSpy = vi.spyOn(storage, 'clearTodayScores').mockResolvedValue({
+      dayKey: '2026-12-06',
+      leftWins: 0,
+      rightWins: 0,
+      draws: 0,
+      bestStreak: 0,
+      totalMatches: 0,
+      updatedAtMs: 0,
+    })
+
+    const listeners: Record<string, ((e: any) => void)[]> = {}
+    const mockWindow = {
+      addEventListener: vi.fn((event: string, cb: (e: any) => void) => {
+        listeners[event] = listeners[event] || []
+        listeners[event].push(cb)
+      }),
+      removeEventListener: vi.fn((event: string, cb: (e: any) => void) => {
+        if (listeners[event]) {
+          listeners[event] = listeners[event].filter((fn) => fn !== cb)
+        }
+      }),
+      dispatchEvent: (event: any) => {
+        listeners[event.type]?.forEach((cb) => cb(event))
+      },
+      requestAnimationFrame: vi.fn(() => 1),
+      cancelAnimationFrame: vi.fn(),
+      matchMedia: vi.fn(() => ({ matches: false })),
+      devicePixelRatio: 1,
+    }
+    vi.stubGlobal('window', mockWindow)
+    vi.stubGlobal('requestAnimationFrame', mockWindow.requestAnimationFrame)
+    vi.stubGlobal('cancelAnimationFrame', mockWindow.cancelAnimationFrame)
+
+    const mockCtx2D = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      strokeRect: vi.fn(),
+      beginPath: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      bezierCurveTo: vi.fn(),
+      arc: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      measureText: vi.fn(() => ({ width: 100 })),
+    } as unknown as CanvasRenderingContext2D
+
+    const mockCanvas = {
+      getContext: vi.fn(() => mockCtx2D),
+      width: 1920,
+      height: 1080,
+      getBoundingClientRect: () => ({ width: 1920, height: 1080 }),
+    } as unknown as HTMLCanvasElement
+
+    const loaded = {
+      moments: sampleMomentsJson.moments.slice(0, 5) as any,
+      reads: sampleMomentsJson.reads.slice(0, 2) as any,
+      isSamplePack: true,
+    }
+
+    const game = initGame(mockCanvas, loaded)
+
+    // Trigger operator key: Ctrl+Shift+R
+    const preventDefault = vi.fn()
+    mockWindow.dispatchEvent({
+      type: 'keydown',
+      key: 'r',
+      ctrlKey: true,
+      shiftKey: true,
+      repeat: false,
+      preventDefault,
+    })
+    expect(preventDefault).toHaveBeenCalled()
+
+    // Confirm with 'y'
+    mockWindow.dispatchEvent({
+      type: 'keydown',
+      key: 'y',
+      repeat: false,
+      preventDefault,
+    })
+    expect(clearTodayScoresSpy).toHaveBeenCalledTimes(1)
+
+    // Trigger operator key again, then cancel with any other key
+    mockWindow.dispatchEvent({
+      type: 'keydown',
+      key: 'R',
+      metaKey: true,
+      shiftKey: true,
+      repeat: false,
+      preventDefault,
+    })
+
+    mockWindow.dispatchEvent({
+      type: 'keydown',
+      key: 'n',
+      repeat: false,
+      preventDefault,
+    })
+    expect(clearTodayScoresSpy).toHaveBeenCalledTimes(1) // Still 1
 
     game.destroy()
   })

@@ -26,6 +26,7 @@ export interface RenderOptions {
   readonly isAttract?: boolean
   readonly isSamplePack?: boolean
   readonly reducedMotion?: boolean
+  readonly operatorConfirm?: boolean
 }
 
 export class GameRenderer {
@@ -42,20 +43,30 @@ export class GameRenderer {
     u: number,
     options: RenderOptions
   ): void {
-    const { state, reads = [], isAttract = false, isSamplePack = false, reducedMotion = false } = options
+    const {
+      state,
+      reads = [],
+      isAttract = false,
+      isSamplePack = false,
+      reducedMotion = false,
+      operatorConfirm = false,
+    } = options
     const nowMs = state?.nowMs ?? (typeof performance !== 'undefined' ? performance.now() : 0)
 
     // 1. Background
     drawBackground(ctx, width, height)
 
-    // 2. Attract Screen
+    // 2. Attract Screen or Match Screens (Intro, Vote, Reveal, Final)
     if (isAttract || !state) {
       this.renderAttractScreen(ctx, width, height, u, nowMs, isSamplePack, reducedMotion)
-      return
+    } else {
+      this.renderMatchScreen(ctx, width, height, u, state, reads, reducedMotion)
     }
 
-    // 3. Match Screens (Intro, Vote, Reveal, Final)
-    this.renderMatchScreen(ctx, width, height, u, state, reads, reducedMotion)
+    // 3. Operator Confirmation Dialog
+    if (operatorConfirm) {
+      this.renderOperatorConfirmDialog(ctx, width, height, u)
+    }
   }
 
   private renderMatchScreen(
@@ -447,6 +458,59 @@ export class GameRenderer {
     ctx.font = `500 ${Math.round(u * SIZES_U.attractPack)}px ${FONTS.text}`
     ctx.fillStyle = COLORS.muted
     ctx.fillText(packText, cx, height * 0.90)
+
+    ctx.restore()
+  }
+
+  private renderOperatorConfirmDialog(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    u: number
+  ): void {
+    ctx.save()
+
+    // 1. Semi-transparent dark backdrop scrim
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.85)'
+    ctx.fillRect(0, 0, width, height)
+
+    // 2. Centered dialog box
+    const boxW = Math.min(width * 0.72, u * 74)
+    const boxH = u * 28
+    const boxX = (width - boxW) / 2
+    const boxY = (height - boxH) / 2
+    const cx = width / 2
+
+    // Background panel: raised
+    ctx.fillStyle = COLORS.raised
+    ctx.fillRect(boxX, boxY, boxW, boxH)
+
+    // Border: hairline
+    ctx.strokeStyle = COLORS.hairline
+    ctx.lineWidth = Math.max(1, Math.round(u * 0.25))
+    ctx.strokeRect(boxX, boxY, boxW, boxH)
+
+    // Header badge: Operator
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = COLORS.spike
+    ctx.font = `700 ${Math.round(u * 2.8)}px ${FONTS.display}`
+    ctx.fillText('OPERATOR RESET', cx, boxY + u * 5)
+
+    // Main Question
+    ctx.fillStyle = COLORS.text
+    ctx.font = `700 ${Math.round(u * 5.2)}px ${FONTS.display}`
+    ctx.fillText("CLEAR TODAY'S TALLY?", cx, boxY + u * 11)
+
+    // Primary Action instruction
+    ctx.fillStyle = COLORS.text2
+    ctx.font = `500 ${Math.round(u * 3.4)}px ${FONTS.text}`
+    ctx.fillText('Press Y to confirm reset', cx, boxY + u * 17.5)
+
+    // Cancel instruction
+    ctx.fillStyle = COLORS.muted
+    ctx.font = `500 ${Math.round(u * 2.8)}px ${FONTS.text}`
+    ctx.fillText('Press any other key to cancel', cx, boxY + u * 22.5)
 
     ctx.restore()
   }

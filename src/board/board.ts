@@ -6,6 +6,7 @@ import './board.css'
 
 import { getDayKey, type DayScores } from './scores'
 import { loadDayScores, subscribeToScores } from './storage'
+import { registerServiceWorker } from '../sw-register'
 
 export interface BoardElements {
   leftScore: HTMLElement
@@ -70,6 +71,7 @@ export async function initBoard(): Promise<{ destroy: () => void }> {
 }
 
 if (typeof document !== 'undefined') {
+  registerServiceWorker()
   document.addEventListener('DOMContentLoaded', () => {
     initBoard().catch((err) => {
       console.error('Failed to initialize leaderboard:', err)

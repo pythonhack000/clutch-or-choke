@@ -4,15 +4,23 @@ import '@fontsource/big-shoulders-text/500'
 import '@fontsource/big-shoulders-text/700'
 import './style.css'
 
-import { createFlow, keyPressFlow, tickFlow, type FlowState } from './game/flow'
+import {
+  createFlow,
+  isOperatorConfirmActive,
+  keyPressFlow,
+  setOperatorConfirm,
+  tickFlow,
+  type FlowState,
+} from './game/flow'
 import { parseMomentsFile, type Moment } from './game/moment'
 import type { Read } from './game/read'
-import { MUTE_KEY } from './game/tuning'
+import { MUTE_KEY, OPERATOR_CONFIRM_KEY } from './game/tuning'
 import { totalVotes } from './game/vote'
 import { prefersReducedMotion, resizeCanvas } from './render/canvas'
 import { renderer } from './render/renderer'
 import { sfx } from './audio/sfx'
-import { recordMatchResult } from './board/storage'
+import { clearTodayScores, recordMatchResult } from './board/storage'
+import { registerServiceWorker } from './sw-register'
 
 export interface LoadedMoments {
   readonly moments: Moment[]
@@ -72,6 +80,27 @@ export function initGame(
   function onKeyDown(event: KeyboardEvent): void {
     // Create AudioContext only after the first key press
     sfx.ensureAudioContext()
+
+    // 1. Operator key shortcut: Ctrl+Shift+R (or Cmd+Shift+R)
+    const isOperatorShortcut =
+      (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'r'
+    if (isOperatorShortcut) {
+      event.preventDefault()
+      flow = setOperatorConfirm(flow, true)
+      return
+    }
+
+    // 2. If operator confirmation dialog is active, wait for Y or any other key to cancel
+    if (isOperatorConfirmActive(flow)) {
+      event.preventDefault()
+      if (!event.repeat && event.key.toLowerCase() === OPERATOR_CONFIRM_KEY) {
+        clearTodayScores().catch((err) => {
+          console.error('Failed to clear today scores:', err)
+        })
+      }
+      flow = setOperatorConfirm(flow, false)
+      return
+    }
 
     if (event.key.toLowerCase() === MUTE_KEY) {
       sfx.toggleMute()
@@ -134,6 +163,7 @@ export function initGame(
       isAttract: flow.screen === 'attract',
       isSamplePack: loaded.isSamplePack,
       reducedMotion,
+      operatorConfirm: isOperatorConfirmActive(flow),
     })
 
     animationFrameId = requestAnimationFrame(loop)
@@ -154,6 +184,8 @@ export function initGame(
 }
 
 async function bootstrap(): Promise<void> {
+  registerServiceWorker()
+
   const canvas = document.querySelector<HTMLCanvasElement>('#game')
   if (!canvas) {
     throw new Error('Missing #game canvas')

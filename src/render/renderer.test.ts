@@ -218,6 +218,13 @@ describe('GameRenderer Execution', () => {
     expect(() => {
       r.render(ctx, 1920, 1080, 10.8, { state: finalState })
     }).not.toThrow()
+
+    // Operator confirm dialog overlay
+    expect(() => {
+      r.render(ctx, 1920, 1080, 10.8, { state: finalState, operatorConfirm: true })
+    }).not.toThrow()
+    expect(ctx.fillText).toHaveBeenCalledWith('OPERATOR RESET', expect.any(Number), expect.any(Number))
+    expect(ctx.fillText).toHaveBeenCalledWith("CLEAR TODAY'S TALLY?", expect.any(Number), expect.any(Number))
   })
 
   it('exports singleton renderer', () => {

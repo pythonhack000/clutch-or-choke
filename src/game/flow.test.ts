@@ -8,7 +8,9 @@ import {
 } from './tuning'
 import {
   createFlow,
+  isOperatorConfirmActive,
   keyPressFlow,
+  setOperatorConfirm,
   startMatchFlow,
   tickFlow,
 } from './flow'
@@ -127,5 +129,21 @@ describe('Screen flow', () => {
     expect(flow.screen).toBe('attract')
     expect(flow.match).toBeNull()
     expect(flow.nowMs).toBe(currentTime)
+  })
+
+  it('handles operator confirm state transitions', () => {
+    let flow = createFlow(0)
+    expect(isOperatorConfirmActive(flow)).toBe(false)
+
+    flow = setOperatorConfirm(flow, true)
+    expect(isOperatorConfirmActive(flow)).toBe(true)
+
+    // While operator confirm is active, key presses do not start a match
+    const nextFlow = keyPressFlow(flow, 'a', false, SAMPLE_MOMENTS, 123, 100)
+    expect(nextFlow.screen).toBe('attract')
+    expect(nextFlow.match).toBeNull()
+
+    flow = setOperatorConfirm(flow, false)
+    expect(isOperatorConfirmActive(flow)).toBe(false)
   })
 })

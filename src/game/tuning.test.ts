@@ -14,6 +14,7 @@ import {
   MIN_ROUNDS_FOR_READ,
   MOMENTS_PER_MATCH,
   MUTE_KEY,
+  OPERATOR_CONFIRM_KEY,
   PHASE_DURATIONS_MS,
   REVEAL_DURATION_MS,
   REVEAL_MS,
@@ -36,6 +37,7 @@ describe('tuning constants', () => {
     expect(FINAL_DURATION_MS).toBe(10_000)
     expect(VOTE_TICK_SECONDS).toBe(3)
     expect(MUTE_KEY).toBe('m')
+    expect(OPERATOR_CONFIRM_KEY).toBe('y')
     expect(VOTE_SFX_MIN_INTERVAL_MS).toBe(60)
     expect(VOTE_SFX_VOLUME).toBe(0.35)
 

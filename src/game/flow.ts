@@ -7,6 +7,7 @@ export interface FlowState {
   readonly screen: FlowScreen
   readonly match: MatchState | null
   readonly nowMs: number
+  readonly operatorConfirm?: boolean
 }
 
 /**
@@ -17,7 +18,25 @@ export function createFlow(initialNowMs: number = 0): FlowState {
     screen: 'attract',
     match: null,
     nowMs: initialNowMs,
+    operatorConfirm: false,
   }
+}
+
+/**
+ * Sets the operator confirmation prompt active/inactive.
+ */
+export function setOperatorConfirm(flow: FlowState, active: boolean): FlowState {
+  return {
+    ...flow,
+    operatorConfirm: active,
+  }
+}
+
+/**
+ * Returns whether the operator confirmation dialog is currently active.
+ */
+export function isOperatorConfirmActive(flow: FlowState): boolean {
+  return Boolean(flow.operatorConfirm)
 }
 
 /**
@@ -80,6 +99,10 @@ export function keyPressFlow(
   seed: number,
   nowMs: number
 ): FlowState {
+  if (flow.operatorConfirm) {
+    return { ...flow, nowMs }
+  }
+
   if (flow.screen === 'attract') {
     if (repeat) {
       return { ...flow, nowMs }
