@@ -566,5 +566,65 @@ class TestExtractMoments(unittest.TestCase):
             f.write("\n".join(lines) + "\n")
 
 
+
+class TestGridShapedFeed(unittest.TestCase):
+    """A synthetic feed in the real envelope shape: one event per envelope, the timestamp on the
+    envelope, sides named attacker/defender on teams only, and the player's own side on its state."""
+
+    def setUp(self):
+        self.test_dir = tempfile.mkdtemp(prefix="clutch_grid_shape_")
+
+    def tearDown(self):
+        shutil.rmtree(self.test_dir)
+
+    def _envelope(self, second, event):
+        return json.dumps({
+            "id": f"env-{second}",
+            "occurredAt": f"2026-05-10T12:01:{second:02d}.000Z",
+            "seriesId": "test-series",
+            "events": [event],
+        })
+
+    def _player(self, pid, side):
+        return {"type": "player", "id": pid, "state": {"id": pid, "teamId": f"team-{side}", "side": side}}
+
+    def _write_feed(self):
+        teams = [
+            {"id": "team-attacker", "side": "attacker", "players": [{"id": f"a{i}"} for i in range(1, 6)]},
+            {"id": "team-defender", "side": "defender", "players": [{"id": f"d{i}"} for i in range(1, 6)]},
+        ]
+        lines = [
+            self._envelope(0, {"type": "game-started-round", "actor": {"type": "game", "id": "g", "state": {"teams": teams}}}),
+            self._envelope(10, {"type": "round-ended-freezetime", "actor": {"type": "round", "id": "r1"}}),
+        ]
+        for second, victim in zip([11, 12, 13], ["d2", "d3", "d4"]):
+            lines.append(self._envelope(second, {"type": "player-killed-player", "actor": self._player("a1", "attacker"), "target": self._player(victim, "defender")}))
+        lines.append(self._envelope(20, {"type": "player-completed-plantBomb", "actor": self._player("a1", "attacker")}))
+        for second, victim in zip([21, 22, 23], ["a5", "a4", "a3"]):
+            lines.append(self._envelope(second, {"type": "player-killed-player", "actor": self._player("d1", "defender"), "target": self._player(victim, "attacker")}))
+        # d5 dies at 30 s: d1 is the last defender against a1 and a2, 10 s after the plant.
+        lines.append(self._envelope(30, {"type": "player-killed-player", "actor": self._player("a2", "attacker"), "target": self._player("d5", "defender")}))
+        lines.append(self._envelope(40, {"type": "team-won-round", "actor": {"type": "team", "id": "team-defender", "stateDelta": {"round": {"winType": "bombDefused"}}}}))
+        path = os.path.join(self.test_dir, "events_test-series_grid.jsonl")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        return path
+
+    def test_reads_time_from_the_envelope_and_side_from_the_player_state(self):
+        moments, _ = extract_moments.extract_moments_from_feed(self._write_feed(), set(), {})
+        self.assertEqual(len(moments), 1)
+        moment = moments[0]
+        self.assertEqual(moment["clutcherSide"], "defense")
+        self.assertEqual(moment["opponents"], 2)
+        self.assertTrue(moment["spikePlanted"])
+        self.assertEqual(moment["timeLeftS"], 35)
+        self.assertEqual(moment["ending"], "spike")
+
+    def test_unknown_side_is_not_guessed_as_attack(self):
+        self.assertIsNone(extract_moments.normalize_side(None))
+        self.assertEqual(extract_moments.normalize_side("defender"), "defense")
+        self.assertEqual(extract_moments.normalize_side("attacker"), "attack")
+
+
 if __name__ == "__main__":
     unittest.main()

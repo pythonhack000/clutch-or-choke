@@ -68,10 +68,10 @@ def sanitize_map_name(raw_name: Optional[str]) -> str:
     return MAP_NAMES[h % len(MAP_NAMES)]
 
 
-def normalize_side(side_str: Optional[str]) -> str:
-    """Normalize team or player side to 'attack' or 'defense'."""
+def normalize_side(side_str: Optional[str]) -> Optional[str]:
+    """Normalize team or player side to 'attack' or 'defense', or None when unknown."""
     if not side_str or not isinstance(side_str, str):
-        return 'attack'
+        return None
     s = side_str.strip().lower()
     if any(k in s for k in ['def', 'ct', 'blue', 'guard']):
         return 'defense'
@@ -261,6 +261,11 @@ def extract_moments_from_feed(
         if not isinstance(state, dict):
             return
             
+        own_id = state.get('id')
+        own_side = normalize_side(state.get('side'))
+        if own_id and own_side and state.get('teamId') and 'teams' not in state:
+            roster[str(own_id)] = {'teamId': str(state['teamId']), 'side': own_side}
+
         teams = state.get('teams')
         if isinstance(teams, list):
             for team in teams:
@@ -275,11 +280,11 @@ def extract_moments_from_feed(
                             pid = str(p.get('id') or '')
                             pside = normalize_side(p.get('side')) or team_side
                             if pid:
-                                roster[pid] = {'teamId': team_id, 'side': pside}
+                                roster[pid] = {'teamId': team_id, 'side': pside or roster.get(pid, {}).get('side')}
                         elif isinstance(p, (str, int)):
                             pid = str(p)
                             if pid:
-                                roster[pid] = {'teamId': team_id, 'side': team_side}
+                                roster[pid] = {'teamId': team_id, 'side': team_side or roster.get(pid, {}).get('side')}
                                 
         # Check map in state
         game_state = state.get('game')
@@ -327,7 +332,7 @@ def extract_moments_from_feed(
             return
             
         moment_recorded_for_round = True
-        clutcher_side = roster.get(clutcher_id, {}).get('side', 'attack')
+        clutcher_side = roster.get(clutcher_id, {}).get('side') or 'attack'
         
         # Calculate time left
         occurred_at = parse_timestamp(event.get('occurredAt'))
@@ -381,6 +386,8 @@ def extract_moments_from_feed(
         for event in events:
             if not isinstance(event, dict):
                 continue
+            if 'occurredAt' not in event and envelope.get('occurredAt'):
+                event = {**event, 'occurredAt': envelope['occurredAt']}
                 
             event_type = event.get('type', '')
             actor = event.get('actor') or {}
