@@ -301,6 +301,21 @@ describe('SFX & Sampled sound effects', () => {
     expect(mockCtx.createOscillator).not.toHaveBeenCalled()
   })
 
+  it('releases the crowd swell nodes on a wall clock timer even when the audio clock never runs', () => {
+    // A booth PC without an audio device keeps currentTime frozen, so onended never fires.
+    vi.useFakeTimers()
+    try {
+      playCrowdSwell()
+      const source = vi.mocked(mockCtx.createBufferSource).mock.results.at(-1)!.value
+      expect(source.onended).toBeNull()
+      expect(source.disconnect).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1000)
+      expect(source.disconnect).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('does not play sounds when muted', () => {
     setMuted(true)
 

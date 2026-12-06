@@ -264,6 +264,9 @@ export function playRevealSting(): AudioBufferSourceNode | null {
   return playReveal()
 }
 
+/** Extra time after the swell's end before its nodes are disconnected. */
+const SWELL_RELEASE_MARGIN_S = 0.1
+
 /**
  * Synthesises a crowd noise swell layered under right.mp3.
  */
@@ -307,11 +310,13 @@ export function playCrowdSwell(): void {
     noiseSource.start(now)
     noiseSource.stop(now + duration)
 
-    noiseSource.onended = () => {
+    // Release on a wall clock timer: without an audio device currentTime can stay frozen,
+    // onended then never fires and the nodes would pile up for the whole booth day.
+    setTimeout(() => {
       noiseSource.disconnect()
       noiseFilter.disconnect()
       noiseGain.disconnect()
-    }
+    }, (duration + SWELL_RELEASE_MARGIN_S) * 1000)
   } catch {
     // In case buffer creation fails in mock environments
   }
