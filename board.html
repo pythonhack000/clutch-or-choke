@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clutch or Choke — Board</title>
+  </head>
+  <body>
+    <div class="board-container">
+      <header class="board-header">
+        <div>
+          <h1 class="board-title">Clutch or Choke</h1>
+          <p class="board-subtitle">Today's match scoreboard</p>
+        </div>
+        <div class="board-day" id="day-label"></div>
+      </header>
+
+      <main class="board-arena">
+        <section class="side-card left-card">
+          <div class="side-label">Left side</div>
+          <div class="score-figure" id="left-score">0</div>
+          <div class="score-unit">Match wins</div>
+        </section>
+
+        <div class="vs-divider" aria-hidden="true">
+          <div class="vs-line"></div>
+          <div class="vs-text">VS</div>
+          <div class="vs-line"></div>
+        </div>
+
+        <section class="side-card right-card">
+          <div class="side-label">Right side</div>
+          <div class="score-figure" id="right-score">0</div>
+          <div class="score-unit">Match wins</div>
+        </section>
+      </main>
+
+      <footer class="board-footer">
+        <div class="streak-section">
+          <span class="streak-label">Best streak today</span>
+          <span class="streak-figure" id="best-streak">0</span>
+          <span class="streak-subtext">calls in a row</span>
+        </div>
+        <div class="live-indicator">
+          <div class="live-dot"></div>
+          <span>Live updates</span>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/board/board.ts"></script>
+  </body>
+</html>

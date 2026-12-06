@@ -12,6 +12,7 @@ import { totalVotes } from './game/vote'
 import { prefersReducedMotion, resizeCanvas } from './render/canvas'
 import { renderer } from './render/renderer'
 import { sfx } from './audio/sfx'
+import { recordMatchResult } from './board/storage'
 
 export interface LoadedMoments {
   readonly moments: Moment[]
@@ -66,6 +67,7 @@ export function initGame(
   let flow: FlowState = createFlow(performance.now())
   let running = true
   let animationFrameId: number | null = null
+  let matchRecorded = false
 
   function onKeyDown(event: KeyboardEvent): void {
     // Create AudioContext only after the first key press
@@ -109,6 +111,19 @@ export function initGame(
 
     flow = tickFlow(flow, frameTimeMs)
     sfx.update(flow.match, frameTimeMs)
+
+    if (flow.screen === 'attract') {
+      matchRecorded = false
+    } else if (flow.match && flow.match.phase === 'final' && !matchRecorded) {
+      matchRecorded = true
+      recordMatchResult({
+        winner: flow.match.winner ?? 'draw',
+        score: flow.match.score,
+        bestStreak: flow.match.bestStreak,
+      }).catch((err) => {
+        console.error('Failed to record match result:', err)
+      })
+    }
 
     const viewport = resizeCanvas(canvas, ctx!)
     const reducedMotion = prefersReducedMotion()
