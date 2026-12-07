@@ -33,3 +33,6 @@ stl-hackathon-2026-grid-starter/
 public/moments.local.json
 __pycache__/
 *.py[cod]
+tests/e2e/out/
+# real packs built locally from GRID data (npm run pack:local)
+data/pack.local*.json

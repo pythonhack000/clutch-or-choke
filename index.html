@@ -1,13 +1,282 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Clutch or Choke</title>
-  </head>
-  <body>
-    <canvas id="game"></canvas>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clutch or Choke</title>
+<!--FONTS-->
+<style>
+  :root { --pro: #00aeef; --enemy: #ff4655; --gold: #ffd23f; --ink: #ffffff; --dim: #b9c3cc; --panel: rgba(42, 42, 42, 0.94); --line: #3a3a3a; --sky: #00aeef; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #00aeef; overflow: hidden; font-family: 'Rubik', sans-serif; color: var(--ink); user-select: none; }
+  canvas { display: block; }
+  body > canvas:not(.mini) { image-rendering: pixelated; }
+  #sky { position: fixed; inset: 0; z-index: -1; image-rendering: pixelated; width: 100vw; height: 100vh; }
+  .hidden { display: none !important; }
+  .labels { position: fixed; inset: 0; pointer-events: none; }
+  .tag { font: 800 20px 'Rubik'; letter-spacing: 0; padding: 0 10px; border-radius: 10px; }
+  .tag.pro { background: var(--pro); color: #fff; font-size: 24px; }
+  .tag.enemy { background: var(--enemy); color: #fff; font-size: 16px; }
+  .tag.mate { background: #1d3557; color: #fff; font-size: 16px; opacity: .85; }
+  .cut { border-radius: 14px; }
+  .pro { color: var(--pro); } .enemy { color: var(--enemy); } .spike { color: var(--gold); }
+  .brand { font: 900 26px 'Rubik'; letter-spacing: 0; }
+  .brand em { font-style: normal; color: var(--gold); margin: 0 6px; }
+  .corner { position: fixed; top: 24px; left: 32px; }
+  .keycap { display: inline-grid; place-items: center; width: 62px; height: 62px; border-radius: 10px; font: 800 32px 'Rubik';
+    background: #1d1d1d; border: 2px solid currentColor; box-shadow: 0 5px 0 rgba(0,0,0,.45); border-radius: 12px; }
+  /* the layout is drawn for 1920x1080 and scaled to the screen */
+  .corner, .attract, .intro, .hud, .hint, .locked, .banner, .stop, .result, .final, .initials, .pcard, .caster { zoom: var(--z, 1); }
+  .stop .timer { zoom: 1; }
+  .board-mode .corner, .card-mode .corner { display: none; }
+  .wipe { position: fixed; inset: 0 -60vw; z-index: 90; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; animation: wipe 1s steps(14) forwards; }
+  @keyframes wipe { from { transform: translateX(-110%) } to { transform: translateX(110%) } }
+  canvas.shake { animation: shake .28s steps(6); }
+  @keyframes shake { 20% { transform: translate(calc(var(--s) * 8px), calc(var(--s) * -6px)) } 40% { transform: translate(calc(var(--s) * -10px), calc(var(--s) * 4px)) } 60% { transform: translate(calc(var(--s) * 6px), calc(var(--s) * 8px)) } 80% { transform: translate(calc(var(--s) * -4px), calc(var(--s) * -4px)) } }
+  .px { position: fixed; top: -20px; z-index: 80; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(360deg); } }
+  .bug { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 440px auto 440px; gap: 8px; }
+  .bug .side { background: var(--panel); border-radius: 18px; padding: 12px 18px; }
+  .bug .tn { font: 900 26px 'Rubik'; margin-bottom: 6px; } .bug .r { text-align: right; }
+  .bug .pr { display: grid; grid-template-columns: 1fr 150px; align-items: center; gap: 10px; font: 700 18px 'Rubik'; height: 26px; }
+  .bug .r .pr { grid-template-columns: 150px 1fr; } .bug .r .pr .nm { order: 2; } .bug .r .pr .hb { order: 1; }
+  .bug .pr .hb { height: 10px; background: #444; border-radius: 6px; overflow: hidden; } .bug .pr .hb i { display: block; height: 100%; width: 100%; transition: width .2s; }
+  .bug .l .hb i { background: var(--pro); } .bug .r .hb i { background: var(--enemy); }
+  .bug .pr.dead { opacity: .35; text-decoration: line-through; }
+  .bug .l .pr:first-child .nm { color: var(--gold); }
+  .bug .mid { background: #2a2a2a; border-radius: 18px; padding: 10px 26px; text-align: center; min-width: 210px; }
+  .bug .vs { font: 900 64px/1 'Rubik'; } .bug .vs span { color: var(--dim); font-size: 34px; margin: 0 12px; } .bug .vs .pro { color: var(--pro); } .bug .vs .enemy { color: var(--enemy); }
+  .bug .clk { font: 800 26px 'Rubik'; margin-top: 4px; } .bug .spk { font: 900 22px 'Rubik'; color: var(--gold); min-height: 26px; }
+  .strip { position: fixed; top: 228px; left: 50%; transform: translateX(-50%); background: rgba(42,42,42,.85); border-radius: 999px; padding: 6px 22px; font: 700 18px 'Rubik'; white-space: nowrap; }
+  .strip b { color: var(--gold); margin-left: 6px; } .strip span { margin: 0 12px; color: var(--dim); } .strip em { font-style: normal; color: var(--dim); }
+  .tag .hh { display: block; height: 5px; background: rgba(0,0,0,.35); border-radius: 3px; margin-top: 2px; overflow: hidden; } .tag .hh i { display: block; height: 100%; width: 100%; background: #fff; }
+  .fxtag { font: 900 15px 'Rubik'; color: #fff; padding: 2px 10px; border-radius: 999px; box-shadow: 0 0 0 2px #2a2a2a; }
+  .dmg { font: 900 26px 'Rubik'; color: #fff; -webkit-text-stroke: 4px #2a2a2a; paint-order: stroke fill; } .dmg.bad { color: var(--enemy); } .dmg.wb { color: var(--gold); font-size: 22px; }
+  .pcard { position: fixed; left: 60px; bottom: 120px; display: flex; gap: 28px; align-items: flex-end; background: var(--panel); border-radius: 28px; padding: 26px 40px 26px 26px; }
+  .pcard .pic { border-radius: 20px; border: 6px solid #fff; }
+  .pcard .watch { font: 800 24px 'Rubik'; color: var(--gold); } .pcard .nm { font: 900 120px/0.95 'Rubik'; display: flex; } .pcard .nm span { display: inline-block; }
+  .pcard .tm { font: 900 34px 'Rubik'; color: var(--pro); margin-top: 6px; } .pcard .st { display: flex; gap: 28px; font: 700 22px 'Rubik'; margin-top: 12px; align-items: center; } .pcard .st b { font-size: 34px; color: var(--gold); }
+  .pcard .st span { display: flex; gap: 10px; align-items: center; } .pcard .ev { font: 500 18px 'Rubik'; color: var(--dim); margin-top: 8px; }
+  .caster { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: var(--panel); border-radius: 999px; padding: 12px 30px 12px 14px; display: flex; gap: 16px; align-items: center; font: 800 28px 'Rubik'; white-space: nowrap; }
+  .caster:empty { display: none; } .caster b { background: var(--gold); color: #2a2a2a; font: 900 16px 'Rubik'; border-radius: 999px; padding: 6px 12px; }
+  .bug .pr { grid-template-columns: 1fr 50px 120px; } .bug .r .pr { grid-template-columns: 120px 50px 1fr; } .bug .r .pr .wp { order: 1; } .bug .r .pr .hb { order: 0; }
+  .bug .pr .wp { display: flex; justify-content: center; } .tag .tw { display: block; text-align: center; line-height: 0; margin-bottom: 2px; }
+  .arcadeHint { font: 800 22px 'Rubik'; margin-top: 10px; opacity: .85; }
+  .fatal { position: fixed; inset: 0; display: grid; place-items: center; font: 900 48px 'Rubik'; background: #f2f5f8; }
+
+  .attract { position: fixed; inset: 0; display: grid; grid-template-rows: 1fr auto auto auto; padding: 90px 80px 54px;
+    background: linear-gradient(90deg, rgba(0,55,95,.92) 0%, rgba(0,80,130,.6) 50%, rgba(0,174,239,0) 100%); }
+  .logo { align-self: center; }
+  .logo .l1 { font: 900 176px/0.8 'Rubik'; color: var(--pro);  }
+  .logo .l2 { font: 900 64px/1 'Rubik'; color: #fff; margin: 6px 0 0 10px; }
+  .logo .l3 { font: 900 176px/0.8 'Rubik'; color: var(--enemy);  }
+  .logo .sub { font: 700 28px 'Rubik'; letter-spacing: .02em; margin-top: 24px; }
+  .steps { display: flex; gap: 22px; margin-top: 26px; }
+  .step { background: var(--panel); padding: 22px 28px 24px; width: 400px; border-radius: 20px; border-top: 0; }
+  .step .n { font: 900 48px/1 'Rubik'; color: var(--pro); }
+  .step .h { font: 800 32px 'Rubik'; margin-top: 4px; }
+  .step .d { font: 600 20px/1.35 'Rubik'; color: var(--dim); margin-top: 6px; }
+  .step.k .n { color: var(--gold); }
+  .step.b { border-top-color: var(--enemy); } .step.b .n { color: var(--enemy); }
+  .proline { margin-top: 24px; font: 800 30px 'Rubik'; letter-spacing: 0; color: var(--dim); }
+  .proline b { color: var(--pro); }
+  .go { margin-top: 18px; font: 900 44px 'Rubik'; letter-spacing: 0; animation: blink 1.1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .25 } }
+
+  .intro { position: fixed; left: 0; right: 0; top: 24%; display: flex; flex-direction: column; align-items: center; text-align: center; animation: swipe .5s cubic-bezier(.2,1.3,.4,1); }
+  .intro .a { display: inline-block; font: 900 110px/0.9 'Rubik'; padding: 18px 70px; background: #2a2a2a; color: #fff; border-radius: 24px; }
+  .intro .b { display: inline-block; font: 800 36px 'Rubik'; letter-spacing: .02em; margin-top: 14px; color: #fff; background: var(--pro); padding: 4px 30px; }
+  @keyframes swipe { from { transform: translateX(-60%) ; opacity: 0 } }
+
+  .hud .top { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+  .slab { background: var(--panel); padding: 8px 24px; display: flex; align-items: center; gap: 12px; }
+  .score { font: 900 50px/1 'Rubik'; padding: 6px 36px; background: linear-gradient(90deg, rgba(0,174,239,.18), var(--panel) 40%, var(--panel) 60%, rgba(230,57,70,.18)); }
+  .score span { color: var(--dim); font-size: 30px; margin: 0 14px; }
+  .meta { font: 700 16px 'Rubik'; letter-spacing: .02em; color: var(--dim); }
+  .meta b { color: var(--ink); font: 800 28px 'Rubik'; letter-spacing: .02em; }
+  .meta .gold { color: var(--gold); }
+  .mode { position: fixed; top: 24px; right: 32px; font: 800 24px 'Rubik'; color: #2a2a2a; background: var(--gold); border-radius: 999px; padding: 2px 16px; letter-spacing: 0; }
+  .matchline { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; align-items: baseline; white-space: nowrap; }
+  .matchline #teams { font: 900 30px 'Rubik'; } .matchline #teams span { color: var(--dim); margin: 0 10px; font-size: 22px; }
+  .matchline .ev { font: 700 16px 'Rubik'; letter-spacing: .02em; color: var(--dim); }
+  .mini { position: fixed; right: 40px; bottom: 40px; width: 240px; height: 240px; background: rgba(42,42,42,.9); border-radius: 18px; image-rendering: pixelated;  padding: 8px; }
+  .intro .m { display: inline-block; font: 900 50px 'Rubik'; margin-top: 16px; background: var(--panel); border-radius: 999px; padding: 6px 34px; } .intro .m b.pro { color: var(--pro); } .intro .m b.enemy { color: var(--enemy); }
+  .hpbox { position: fixed; left: 40px; bottom: 40px; width: 380px; }
+  .hpbox .who { font: 900 40px 'Rubik'; color: var(--pro); }
+  .hpbox .track { height: 12px; background: rgba(0,174,239,.15); border-radius: 10px; }
+  .hpbox .fill { height: 100%; background: var(--pro);  transition: width .2s; }
+  .feed { position: fixed; right: 40px; top: 130px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .kill {  background: var(--panel); padding: 6px 18px; font: 700 22px 'Rubik'; letter-spacing: 0; display: flex; gap: 14px; align-items: center; border-radius: 10px; animation: slide .25s ease-out; }
+  .kill i { font-style: normal; font-size: 13px; color: var(--dim); letter-spacing: .02em; }
+  @keyframes slide { from { transform: translateX(40px); opacity: 0 } }
+  .hint { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%); background: var(--panel); padding: 14px 34px; font: 800 30px 'Rubik'; letter-spacing: 0; white-space: nowrap; }
+  .hint b { color: var(--gold); }
+  .hint, .slab {  }
+  .locked { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%); padding: 14px 40px; font: 800 32px 'Rubik'; background: var(--gold); color: #2a2a2a; border-radius: 999px; white-space: nowrap; } .locked b { color: #0077b6; }
+  .banner { -webkit-text-stroke: 3px #2a2a2a; paint-order: stroke fill; position: fixed; left: 50%; top: 26%; transform: translate(-50%, -50%); font: 900 84px 'Rubik'; color: var(--pro);  opacity: 0; pointer-events: none; white-space: nowrap; }
+  .banner.bad { color: var(--enemy);  }
+  .banner.show { animation: pop 1.1s ease-out; }
+  @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8) } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1) } 75% { opacity: 1 } 100% { opacity: 0 } }
+
+  .stop { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr; padding-top: 96px; justify-items: center;
+    background: linear-gradient(180deg, rgba(0,90,140,.88) 0%, rgba(0,120,175,.35) 45%, rgba(0,90,140,.9) 100%); }
+  .stop .head { text-align: center; }
+  .stop .word { font: 900 160px/0.8 'Rubik'; transform: none; text-shadow: 6px 0 0 var(--enemy), -6px 0 0 var(--pro); animation: slam .35s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes slam { from { transform: none scale(2.4); opacity: 0 } }
+  .stop .q { font: 900 56px 'Rubik'; margin-top: 14px; }
+  .stop .q b { color: var(--enemy); }
+  .stop .chance { display: inline-block; font: 700 22px 'Rubik'; letter-spacing: .02em; color: #fff; background: #2a2a2a; border-radius: 999px; padding: 4px 18px; margin-top: 8px; }
+  .stop .how { font: 700 22px 'Rubik'; letter-spacing: .02em; color: var(--dim); margin-top: 4px; }
+  .stop .ask { font: 900 64px 'Rubik'; margin-top: 6px; }
+  .stop .q { font-size: 44px; } .stop .q b { color: var(--gold); }
+  .stop .timer { position: fixed; top: 110px; right: 90px; }
+  .bets { align-self: end; display: grid; gap: 28px; align-items: end; width: 100%; padding: 0 70px 56px; }
+  .bets.n2 { grid-template-columns: 1fr 1fr; } .bets.n3 { grid-template-columns: repeat(3, 1fr); } .bets.n4 { grid-template-columns: repeat(4, 1fr); }
+  .bet.m { background: #2a2a2a; border-top: 8px solid var(--gold); color: var(--ink); }
+  .bets.n3 .big, .bets.n4 .big { font-size: 96px; }
+  .bet { padding: 26px 40px 28px; transition: transform .08s; }
+  .bet {  }
+  .bet.c { background: #2a2a2a; border-left: 8px solid var(--pro); color: var(--pro); }
+  .bet.k { background: #2a2a2a; border-right: 8px solid var(--enemy); color: var(--enemy); text-align: right; }
+  .bet.hit { animation: hit .12s ease-out; }
+  .bet.picked { outline: 6px solid var(--ink); }
+  @keyframes hit { 50% { transform: scale(1.03) } }
+  .bet .big { font: 900 116px/0.85 'Rubik';  }
+  .bet .what { font: 800 32px 'Rubik'; color: var(--ink); margin-top: 6px; }
+  .bet .pay { display: inline-block; font: 900 32px 'Rubik'; color: #2a2a2a; background: var(--gold); border-radius: 999px; padding: 2px 18px; margin-top: 10px; }
+  .bet .keys { display: flex; gap: 12px; margin-top: 16px; }
+  .bet.k .keys { justify-content: flex-end; }
+  .bet .pct { font: 900 60px 'Rubik'; margin-top: 8px; color: var(--ink); min-height: 60px; }
+  .mid { display: grid; justify-items: center; gap: 18px; padding-bottom: 20px; }
+  .timer { --p: 1; width: 170px; height: 170px; border-radius: 50%; display: grid; place-items: center; font: 900 80px 'Rubik';
+    background: radial-gradient(closest-side, #2a2a2a 82%, transparent 83% 100%), conic-gradient(var(--gold) calc(var(--p) * 360deg), #444 0);  }
+  .split { --c: 50; width: 420px; height: 16px; background: linear-gradient(90deg, var(--pro) calc(var(--c) * 1%), var(--enemy) 0); }
+
+  .result { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,100,150,.55); }
+  .result .w { -webkit-text-stroke: 4px #2a2a2a; paint-order: stroke fill; font: 900 250px/0.8 'Rubik'; transform: none; animation: slam .4s cubic-bezier(.2,1.6,.4,1); text-align: center; }
+  .result.won .w { color: var(--pro);  }
+  .result.lost .w { color: var(--enemy);  }
+  .result .who { font: 800 40px 'Rubik'; letter-spacing: 0; margin-top: 18px; text-align: center; }
+  .result .call { font: 900 64px 'Rubik'; margin-top: 26px; text-align: center; padding: 6px 40px; }
+  .result .call.good { background: var(--gold); color: #2a2a2a; border-radius: 999px; } .result .call.bad { background: #2a2a2a; color: var(--dim); border-radius: 999px; }
+  .result .v { font: 800 34px 'Rubik'; letter-spacing: 0; text-align: center; margin-top: 18px; color: var(--dim); }
+  .stack { display: flex; flex-direction: column; align-items: center; }
+
+  .final { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 60px; padding: 0 120px; background: rgba(0,100,150,.92); }
+  .final .t { font: 800 44px 'Rubik'; letter-spacing: .02em; color: var(--dim); }
+  .final .s { font: 900 240px/0.9 'Rubik'; color: var(--pro); }
+  .final .s small { font-size: 60px; }
+  .final .l { font: 900 48px 'Rubik'; }
+  .final .p { font: 900 48px 'Rubik'; margin-top: 10px; } .final .p b { color: var(--pro); }
+  .final .again { font: 800 32px 'Rubik'; margin-top: 40px; animation: blink 1.1s steps(2) infinite; }
+  .qrbox { border-radius: 24px; box-shadow: none; background: #fff; padding: 22px; width: 380px; text-align: center; color: #2a2a2a; }
+  .qrbox svg { width: 100%; height: auto; display: block; }
+  .qrbox div { font: 900 30px 'Rubik'; margin-top: 10px; }
+
+  .initials { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,100,150,.94); text-align: center; }
+  .initials .t { font: 900 80px 'Rubik'; color: var(--pro); }
+  .initials .slots { font: 900 160px 'Rubik'; letter-spacing: .02em; margin: 20px 0; }
+  .initials .d { font: 700 26px 'Rubik'; letter-spacing: .02em; color: var(--dim); }
+
+  /* board on the second screen */
+  body.board-mode, body.card-mode { overflow: auto; background: #00aeef; }
+  #board { padding: 4vh 5vw; display: grid; grid-template-columns: 1fr 1.4fr; grid-template-rows: auto auto 1fr; gap: 3vh 4vw; min-height: 100vh; }
+  #board header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 3vw; }
+  #board .title { font: 900 8vh/1 'Rubik'; color: #fff; } #board .title span { color: var(--dim); font-size: 4vh; }
+  #board .date { margin-left: auto; font: 700 2.4vh 'Rubik'; letter-spacing: .02em; color: var(--dim); }
+  #board .k { font: 700 2.4vh 'Rubik'; letter-spacing: .02em; color: var(--dim); }
+  .pro-panel { background: var(--panel); padding: 3vh 2.4vw; border-top: 8px solid var(--pro);  }
+  .pro-panel .name { font: 900 16vh/0.9 'Rubik'; color: var(--pro); }
+  .pro-panel .v { font: 900 9vh 'Rubik'; } .pro-panel .v small { font-size: 3vh; color: var(--dim); }
+  .pro-panel .s { font: 800 3.4vh 'Rubik'; margin-top: 1vh; }
+  .pro-panel .dayscore { display: flex; align-items: baseline; gap: 1vw; font: 900 15vh/1 'Rubik'; margin-top: 2vh; }
+  .pro-panel .dayscore .pv { color: var(--pro); } .pro-panel .dayscore .cv { color: var(--gold); } .pro-panel .dayscore .dash { color: var(--dim); }
+  .pro-panel .scorek { display: flex; gap: 4vw; font: 800 2.4vh 'Rubik'; color: var(--dim); }
+  .pro-panel .split { display: flex; height: 1.4vh; border-radius: 999px; overflow: hidden; margin-top: 1.4vh; background: #444; }
+  .pro-panel .split i { background: var(--pro); } .pro-panel .split b { background: var(--gold); }
+  .top { grid-row: span 2; background: var(--panel); padding: 3vh 2.4vw;  }
+  .top .row { display: grid; grid-template-columns: 6vh 1fr auto; grid-template-areas: 'r p c' 'r b w'; align-items: baseline; padding: 1.6vh 0; border-bottom: 1px solid rgba(139,149,196,.2); }
+  .top .r { grid-area: r; font: 900 6vh 'Rubik'; color: var(--dim); }
+  .top .p { grid-area: p; font: 900 7vh/1 'Rubik'; }
+  .top .lead .p { color: var(--pro); font-size: 9vh; }
+  .top .c { grid-area: c; font: 800 3vh 'Rubik'; color: var(--pro); }
+  .top .b { grid-area: b; font: 700 2.2vh 'Rubik'; letter-spacing: .02em; color: var(--dim); }
+  .top .w { grid-area: w; font: 800 2.6vh 'Rubik'; color: #fff; background: var(--pro); padding: 0 12px; }
+  .top .empty { font: 900 6vh 'Rubik'; color: var(--dim); margin-top: 4vh; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; align-self: end; }
+  .stats .v { font: 900 9vh 'Rubik'; } .stats .v.gold { color: var(--gold); }
+
+  /* the phone card */
+  #card { max-width: 520px; margin: 0 auto; padding: 40px 28px 60px; text-align: center; }
+  #card .title { font: 900 64px/1 'Rubik'; color: var(--pro); margin-top: 10px; } #card .title span { color: var(--dim); font-size: 32px; }
+  #card .k { font: 700 18px 'Rubik'; letter-spacing: .02em; color: var(--dim); margin-top: 36px; }
+  #card .v { font: 900 140px/0.9 'Rubik'; color: var(--pro); }
+  #card .s { font: 800 26px 'Rubik'; margin-top: 14px; }
+  #card .dots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 22px; }
+  #card .dots span { font: 800 18px 'Rubik'; padding: 4px 10px; background: #dfe5eb; }
+  #card .dots .hit { background: var(--pro); color: #fff; } #card .dots .miss { opacity: .5; }
+  #card .foot { font: 700 14px 'Rubik'; letter-spacing: .02em; color: var(--dim); margin-top: 40px; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="board"></div><div id="card"></div>
+<div class="corner brand" id="brandCorner">CLOUD9<em>×</em>JETBRAINS</div>
+
+<div class="attract hidden" id="attract">
+  <div class="logo"><div class="l1">CLUTCH</div><div class="l2">OR</div><div class="l3">CHOKE</div><div class="sub" id="attractSub">REAL CLOUD9 ROUNDS FROM VCT. CALL HOW THEY END.</div></div>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><div class="h" id="step1h">WATCH A REAL ROUND</div><div class="d" id="step1d">Every move, shot and kill is from a real pro match. Follow the player in Cloud9 blue.</div></div>
+    <div class="step k"><div class="n">2</div><div class="h">THE GAME STOPS</div><div class="d">The moment that player is the last one alive, everything freezes and a question appears.</div></div>
+    <div class="step b"><div class="n">3</div><div class="h">CALL IT, THEN WATCH</div><div class="d">Mash the keys under your answer: clutch or choke, how many kills, who dies next. Long shots are worth more points.</div></div>
+  </div>
+  <div class="proline" id="proLine"></div><div class="arcadeHint hidden" id="arcadeHint">TAB · ALL GAMES</div>
+  <div class="go">PRESS ANY KEY TO START</div>
+</div>
+
+<div class="hud hidden" id="hud">
+  <div class="bug">
+    <div class="side l"><div class="tn pro" id="bugL"></div><div class="rows" id="rowsL"></div></div>
+    <div class="mid"><div class="vs" id="score"></div><div class="clk" id="clock"></div><div class="spk" id="spk"></div></div>
+    <div class="side r"><div class="tn enemy" id="bugR"></div><div class="rows" id="rowsR"></div></div>
+  </div>
+  <div class="strip">MOMENT <b id="mom"></b><span>·</span>POINTS <b id="pts">0</b><span>·</span><em id="event"></em></div>
+  <span id="teams" hidden></span>
+  <div class="mode" id="modeTag"></div>
+  <div class="hpbox"><div class="who" id="hpName">PRO</div><div class="track"><div class="fill" id="hp"></div></div></div>
+  <canvas class="mini" id="mini" width="280" height="280"></canvas>
+  <div class="feed" id="feed"></div>
+</div>
+<div class="hint hidden cut" id="hint">WATCH <b id="hintName">PRO</b>. THE GAME STOPS WHEN THE LAST ONE ALIVE</div>
+<div class="locked hidden cut" id="locked"><span id="lockText"></span></div>
+<div class="banner" id="banner"></div>
+<div class="pcard hidden" id="pcard"></div>
+<div class="caster" id="caster"></div>
+<div class="intro hidden" id="intro"><div class="a cut" id="introNo"></div><div class="m" id="introMatch"></div></div>
+
+<div class="stop hidden" id="stop">
+  <div class="head">
+    <div class="word">STOP</div>
+    <div class="q"><b id="stopVs"></b></div>
+    <div class="ask" id="stopAsk"></div>
+    <div class="chance" id="chance"></div>
+    <div class="how" id="stopHow"></div>
+  </div>
+  <div class="timer" id="timer">10</div>
+  <div class="bets" id="bets"></div>
+</div>
+
+<div class="result hidden" id="result"><div class="stack"><div class="w" id="resWord"></div><div class="who" id="resWho"></div><div class="call cut" id="resCall"></div><div class="v" id="resPro"></div></div></div>
+<div class="final hidden" id="final">
+  <div><div class="t">THE CROWD SCORED</div><div class="s" id="finPts"></div><div class="l" id="finSub"></div><div class="p" id="finPro"></div><div class="again">PRESS ANY KEY FOR THE NEXT CROWD</div></div>
+  <div class="qrbox"><div id="qr"></div><div>SCAN TO KEEP YOUR CARD</div></div>
+</div>
+<div class="initials hidden" id="initials"><div><div class="t">PRO RUN SAVED. YOUR INITIALS</div><div class="slots" id="iniSlots"></div><div class="d">TYPE 3 LETTERS, THEN ENTER. EVERY CROWD WILL PLAY AGAINST YOUR CALLS</div></div></div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script type="text/plain" id="robot">__ROBOT__</script>
+<script type="application/json" id="music">__MUSIC__</script>
+<script>const fitUi = () => document.documentElement.style.setProperty('--z', Math.min(innerWidth / 1920, innerHeight / 1080)); fitUi(); addEventListener('resize', fitUi)</script>
+<script>__BUNDLE__</script>
+</body>
 </html>

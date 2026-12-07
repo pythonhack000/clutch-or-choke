@@ -1,19 +1,41 @@
-# How Clutch or Choke was built with Junie
+# How Clutch or Choke was built with AI
 
-16 commits in this repository were written by Junie, the JetBrains coding agent, through
-its CLI. Every one of them is marked "Task N by Junie" in the commit message. The rest are the
-scaffold, the design documents and the fixes found while testing the game the way a booth would run it.
+The game was built twice, both times by AI agents with a human directing and play testing.
 
-## The loop
+- **Version 1** (November 2026): a 2D schematic with two crowd halves, written task by task by Junie,
+  the JetBrains coding agent. Its 16 commits are marked "Task N by Junie". How that loop worked is below.
+- **Version 2** (December 2026, this code): play testing showed v1 was hard to follow from across a
+  booth, so the game was rebuilt as a 3D replay of the real round, written by Claude Code (Anthropic's
+  coding agent) in one long session driven by the owner's feedback.
 
-1. **Design before code.** [docs/DESIGN.md](docs/DESIGN.md) says what the game is and what judges and
-   a booth need. [docs/STYLE.md](docs/STYLE.md) fixes colours, type, copy and layout in units of the
+## Version 2: building by watching
+
+1. **Feedback in plain words.** The owner played each build and said what was wrong in one line: "I don't
+   see why he ran there", "they shoot through walls", "why does everyone have the same rifle". Each line
+   became a change.
+2. **Measure before fixing.** "They shoot through walls" became a script that counts every shot in the
+   pack whose line crosses a wall (14%), then a fix (walls rebuilt from where shots flew, not only where
+   players walked) and the same count again (1%, the rest are real wallbangs, now drawn dashed).
+3. **Bots play every build.** Playwright scripts play a pro run and a full crowd match, screenshot every
+   screen and fail on any page error. The agent reads the screenshots like a reviewer and fixes what
+   reads badly from three metres away (text overlapping, tiny icons, a repeated question).
+4. **The licence as a hard rule.** The agent read the GRID licence and kept the data out of git: the real
+   pack is built locally and ignored, the public page uses generated demo rounds, and
+   `npm run check:data` blocks a push that tracks anything built from the data.
+
+## Version 1: one task, one Junie run
+
+The version 1 code and documents are kept at the [`v1` tag](https://github.com/pythonhack000/clutch-or-choke/tree/v1).
+
+
+1. **Design before code.** [docs/DESIGN.md](https://github.com/pythonhack000/clutch-or-choke/blob/v1/docs/DESIGN.md) says what the game is and what judges and
+   a booth need. [docs/STYLE.md](https://github.com/pythonhack000/clutch-or-choke/blob/v1/docs/STYLE.md) fixes colours, type, copy and layout in units of the
    screen height, so the agent never has to guess what "looks right" means.
-2. **Rules for the agent.** [.junie/guidelines.md](.junie/guidelines.md): pure logic in `src/game/`,
+2. **Rules for the agent.** [.junie/guidelines.md](https://github.com/pythonhack000/clutch-or-choke/blob/v1/.junie/guidelines.md): pure logic in `src/game/`,
    drawing only in `src/render/`, named constants for every tuning value, no mutation, time passed in
    instead of read from the clock, and never any licensed GRID data in the repository.
-3. **One task, one run.** [docs/TASKS.md](docs/TASKS.md) is a list of 16 small tasks, each with exact
-   names, values and the tests it must add. [tools/run-task.sh](tools/run-task.sh) sends one task to
+3. **One task, one run.** [docs/TASKS.md](https://github.com/pythonhack000/clutch-or-choke/blob/v1/docs/TASKS.md) is a list of 16 small tasks, each with exact
+   names, values and the tests it must add. [tools/run-task.sh](https://github.com/pythonhack000/clutch-or-choke/blob/v1/tools/run-task.sh) sends one task to
    Junie and then gates it:
    - `npm test` and `npm run build` must pass, or Junie gets the failure output once more and is told
      to fix it without weakening the tests;

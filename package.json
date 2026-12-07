@@ -1,21 +1,27 @@
 {
   "name": "clutch-or-choke",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
+  "description": "Crowd prediction game on real Cloud9 VALORANT clutches, for one booth screen.",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "test": "vitest run --passWithNoTests"
+    "build": "node tools/build.mjs",
+    "build:local": "node tools/build.mjs --pack data/pack.local.json",
+    "pack:demo": "python3 -I tools/make-demo-pack.py data/demo-pack.json",
+    "pack:local": "python3 -I tools/build-pack.py ${STL_DATA_DIR:-../stl-hackathon-2026-grid-starter} data/pack.local.json",
+    "test": "node --test tests/",
+    "test:e2e": "node tests/e2e/play.mjs",
+    "check:data": "node tools/check-data.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/rubik": "^5.3.1",
+    "gsap": "^3.13.0",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "typescript": "~7.0.2",
-    "vite": "^8.4.0",
-    "vitest": "^5.1.2"
-  },
-  "dependencies": {
-    "@fontsource/big-shoulders-display": "^5.3.1",
-    "@fontsource/big-shoulders-text": "^5.3.1"
+    "esbuild": "^0.25.12",
+    "playwright": "^1.65.2"
   }
 }

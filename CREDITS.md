@@ -1,24 +1,17 @@
 # Credits
 
-## Sound effects
+| What | Author | Licence | Where |
+|---|---|---|---|
+| "Character Soldier" 3D model and animations | Quaternius (quaternius.com), via poly.pizza | CC0 | assets/soldier.glb |
+| "Energetic Electro Tune" music | TinyWorlds, via OpenGameArt | CC0 | assets/music/electro-tinyworlds.ogg |
+| Rubik font | Hubert and Fischer, via Fontsource | SIL Open Font License 1.1 | inlined into the build |
+| three.js | three.js authors | MIT | npm |
+| GSAP | GreenSock | Standard GSAP licence (free, including commercial use) | npm |
+| qrcode-generator | Kazuhiko Arase | MIT | npm |
 
-From Kenney (www.kenney.nl), released under Creative Commons Zero (CC0):
-"Interface Sounds", "Impact Sounds" and "UI Audio" packs.
+Weapon icons, player portraits, maps, effects and sounds are drawn or synthesised in code for this project.
 
-| File | Source |
-|---|---|
-| public/sfx/vote.mp3 | UI Audio, click1 |
-| public/sfx/tick.mp3 | Interface Sounds, tick_002 |
-| public/sfx/reveal.mp3 | Impact Sounds, impactBell_heavy_000 |
-| public/sfx/right.mp3 | Interface Sounds, confirmation_002 |
-| public/sfx/wrong.mp3 | Interface Sounds, error_004 |
-| public/sfx/start.mp3 | Interface Sounds, maximize_006 |
+The colours follow the Cloud9 x JetBrains collaboration: Cloud9 blue #00aeef, charcoal panels, gold accents.
 
-## Fonts
-
-Big Shoulders Display and Big Shoulders Text by Patric King, SIL Open Font License 1.1, bundled via
-Fontsource.
-
-## Colours
-
-The palette follows Cloud9 JetStream, the Cloud9 x JetBrains IDE theme.
+Match data in the booth build is provided by GRID under the hackathon licence and is not part of this
+repository.

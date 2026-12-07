@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud9 x JetBrains Arcade</title>
+<!--FONTS-->
+<style>
+  :root { --sky: #00aeef; --gold: #ffd23f; --enemy: #ff4655; --panel: rgba(42, 42, 42, 0.94); --dim: #b9c3cc; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--sky); overflow: hidden; font-family: 'Rubik', sans-serif; color: #fff; user-select: none; }
+  #sky { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; z-index: -1; }
+  .wrap { zoom: var(--z, 1); width: 1920px; height: 1080px; padding: 64px 96px; display: flex; flex-direction: column; }
+  .brand { font: 900 34px 'Rubik'; } .brand em { font-style: normal; color: var(--gold); margin: 0 8px; }
+  h1 { font: 900 128px/0.9 'Rubik'; margin-top: 28px; }
+  .sub { font: 800 34px 'Rubik'; margin-top: 18px; }
+  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 48px; flex: 1; min-height: 0; }
+  .game { all: unset; cursor: pointer; background: var(--panel); border-radius: 28px; padding: 40px 48px; display: flex; min-height: 0; flex-direction: column;
+    border: 6px solid transparent; transition: transform .15s ease, border-color .15s ease; }
+  .game.on { border-color: var(--gold); transform: translateY(-10px); }
+  .game:focus-visible { outline: 4px solid #fff; outline-offset: 6px; }
+  .key { display: inline-grid; place-items: center; width: 74px; height: 74px; border-radius: 14px; background: #1d1d1d; border: 3px solid var(--gold);
+    color: var(--gold); font: 900 40px 'Rubik'; box-shadow: 0 6px 0 rgba(0,0,0,.45); }
+  .name { font: 900 88px/0.95 'Rubik'; margin-top: 24px; }
+  .name b { color: var(--sky); } .name i { font-style: normal; color: var(--enemy); } .name small { font-size: 46px; color: var(--dim); }
+  .what { font: 700 30px/1.3 'Rubik'; color: var(--dim); margin-top: 20px; max-width: 30ch; }
+  .today { margin-top: auto; padding-top: 28px; border-top: 2px solid #3a3a3a; font: 800 30px 'Rubik'; }
+  .today .v { color: var(--gold); }
+  .go { align-self: flex-start; display: inline-block; margin-top: 22px; background: var(--gold); color: #2a2a2a; font: 900 30px 'Rubik'; padding: 10px 28px; border-radius: 999px; }
+  .hint { font: 800 26px 'Rubik'; margin-top: 32px; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main class="wrap">
+  <div class="brand">CLOUD9<em>×</em>JETBRAINS</div>
+  <h1>PICK A GAME</h1>
+  <div class="sub">TWO GAMES. ONE FOR THE CROWD, ONE FOR YOUR HANDS.</div>
+  <section class="games">
+    <button class="game on" data-href="index.html">
+      <span class="key">1</span>
+      <div class="name"><b>CLUTCH</b> <small>OR</small> <i>CHOKE</i></div>
+      <div class="what">Watch a real Cloud9 pro round. It stops at the clutch. The whole crowd bets on how it ends.</div>
+      <div class="today" id="clutchToday">NO MATCHES YET TODAY</div>
+      <span class="go">PLAY WITH FRIENDS</span>
+    </button>
+    <button class="game" data-href="../peek/index.html">
+      <span class="key">2</span>
+      <div class="name">PEEK</div>
+      <div class="what">Enemies swing out from cover. Shoot first. Three maps, three modes, one reaction time.</div>
+      <div class="today" id="peekToday">NO RUNS YET TODAY</div>
+      <span class="go">PLAY SOLO</span>
+    </button>
+  </section>
+  <div class="hint">PRESS 1 OR 2, OR ARROWS AND ENTER. TAB IN ANY GAME COMES BACK HERE.</div>
+</main>
+<script>
+  // Booth launcher: picks a game and shows today's numbers both games keep on this PC.
+  // each game gets the way back here; Peek lives in its own folder next to this one
+  const BACK = { 'index.html': 'hub.html', '../peek/index.html': '../clutch-or-choke/hub.html' }
+  const games = [...document.querySelectorAll('.game')]
+  let pick = 0
+  const day = (prefix) => { const d = new Date(); return `${prefix}.day.${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
+  const read = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) ?? f } catch { return f } }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+  function today() {
+    const matches = read(day('coc'), []), vs = matches.filter((m) => m.beatPro === true || m.beatPro === false)
+    if (vs.length) { const crowds = vs.filter((m) => m.beatPro).length; document.getElementById('clutchToday').innerHTML = `TODAY: PRO <span class="v">${vs.length - crowds}</span> : <span class="v">${crowds}</span> CROWDS` }
+    else if (matches.length) document.getElementById('clutchToday').innerHTML = `<span class="v">${matches.length}</span> MATCHES PLAYED TODAY`
+    const runs = read(day('peek'), []).filter((r) => r.avg > 0)
+    if (runs.length) { const best = runs.reduce((a, b) => (b.avg < a.avg ? b : a)); document.getElementById('peekToday').innerHTML = `FASTEST TODAY: ${esc(best.name || '???')} <span class="v">${best.avg} MS</span>` }
+  }
+  function select(i) { pick = (i + games.length) % games.length; games.forEach((g, j) => g.classList.toggle('on', j === pick)) }
+  function launch(i) { const href = games[i].dataset.href; location.href = `${href}?arcade=${encodeURIComponent(BACK[href])}` }
+
+  games.forEach((g, i) => { g.addEventListener('click', () => launch(i)); g.addEventListener('mouseenter', () => select(i)) })
+  addEventListener('keydown', (e) => {
+    if (e.key === '1' || e.key === '2') return launch(Number(e.key) - 1)
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return select(pick + (e.key === 'ArrowLeft' ? -1 : 1))
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); launch(pick) }
+  })
+  const fit = () => document.documentElement.style.setProperty('--z', Math.min(innerWidth / 1920, innerHeight / 1080))
+  addEventListener('resize', fit); fit(); today(); setInterval(today, 10000)
+
+  // the same drifting pixel sky as the games
+  const sky = document.getElementById('sky'), W = 320, H = 180, g = sky.getContext('2d'); sky.width = W; sky.height = H
+  const cloud = (x, y, s) => {
+    g.fillStyle = '#ffffff'
+    for (const [dx, dy, w, h] of [[0, 4, 26, 6], [4, 1, 10, 4], [12, 0, 9, 5], [3, 9, 22, 2]]) g.fillRect(Math.round(x + dx * s), Math.round(y + dy * s), Math.round(w * s), Math.round(h * s))
+    g.fillStyle = '#cfeefc'; g.fillRect(Math.round(x + 2 * s), Math.round(y + 9 * s), Math.round(22 * s), Math.round(2 * s))
+  }
+  const clouds = Array.from({ length: 9 }, (_, i) => ({ x: Math.random() * W, y: 6 + ((i * 37) % 120), s: 0.8 + ((i * 7) % 5) * 0.25, v: 2 + ((i * 3) % 5) }))
+  let last = performance.now()
+  requestAnimationFrame(function draw(now) {
+    const dt = (now - last) / 1000; last = now
+    const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#00aeef'); grad.addColorStop(1, '#6fd3fb'); g.fillStyle = grad; g.fillRect(0, 0, W, H)
+    for (const c of clouds) { c.x += c.v * dt; if (c.x > W + 10) c.x = -40; cloud(c.x, c.y, c.s) }
+    requestAnimationFrame(draw)
+  })
+</script>
+</body>
+</html>

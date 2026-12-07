@@ -1,21 +1,17 @@
-# Clutch or Choke: rules for the agent
+# Clutch or Choke: rules for coding agents
 
-Clutch or Choke is a crowd game for a Cloud9 / JetBrains event booth: the crowd in front of one screen
-splits into LEFT and RIGHT, each side calls what a pro did in a real clutch moment, and the side that
-matched the pro scores. The full design is in docs/DESIGN.md ("Shared decisions" and "Game A").
-Read it before any task. Every screen follows docs/STYLE.md exactly (colours, type, copy, layout, motion).
+Clutch or Choke replays a real Cloud9 VALORANT round on one booth screen, stops when a Cloud9 player is
+the last one alive, lets the crowd call how it ends, then plays it out. README.md explains a match.
 
 ## Stack
-- Plain TypeScript, Vite, Canvas 2D, Web Audio. No game engine, no UI framework.
-- No network at runtime. Everything ships in the build and is cached by a service worker.
-- Input is the keyboard only: LEFT side A S D F, RIGHT side H J K L (arcade buttons type these keys).
-- Tests: Vitest. Game logic lives in pure modules under src/game/ and is tested without a canvas.
+- Plain JavaScript modules in src/, bundled by esbuild (tools/build.mjs) into one offline HTML file.
+- three.js for the top-down replay, GSAP for interface motion, Web Audio for music and synthesised sound.
+- Tests: `node --test tests/` for logic, `npm run test:e2e` plays the built game in Chromium.
 
 ## Rules
-- Keep logic and rendering apart: src/game/* has no DOM or canvas access; src/render/* only draws.
-- Pure functions, no mutation of inputs. Time is passed in, never read from Date.now() inside logic.
-- Named constants for every tuning value in src/game/tuning.ts.
-- Moments come from data/moments.json. Never commit raw GRID data, coordinates, team or player names.
-- The map is an original schematic of zones. Never use Riot Games, VALORANT or League of Legends assets, map art, agent names or UI.
-- English for all code, comments and UI text.
-- One task, one small change. Run `npm test` and `npm run build` before you finish; both must pass.
+- Never read, copy or commit the GRID data or anything built from it (data/pack.local.json, *.zst, *.jsonl).
+  The public build uses data/demo-pack.json, made by tools/make-demo-pack.py. Run `npm run check:data`
+  before finishing.
+- No Riot Games art, map, agent or ability names, and no player photos. Abilities show as generic kinds.
+- Named constants for tuning values. Logic that can be tested without a browser lives in its own module.
+- English for code, comments and interface text. Run `npm test` and `npm run build`; both must pass.
