@@ -11,6 +11,7 @@ launcher in this repository opens both.
 - Play (demo rounds): https://pythonhack000.github.io/clutch-or-choke/
 - Booth launcher: https://pythonhack000.github.io/clutch-or-choke/hub.html
 - Second screen: https://pythonhack000.github.io/clutch-or-choke/?board
+- Video (real rounds from the booth build): https://youtu.be/Y3xCIzM_z6c
 - How it was built with AI: [AI_SHOWCASE.md](AI_SHOWCASE.md)
 
 **About the data.** At the booth the game plays real rounds extracted locally from the GRID data of the
