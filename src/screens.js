@@ -1,17 +1,19 @@
 // The second-screen board and the phone card the QR opens.
 import { loadDay, loadPro, onChange, decodeCard } from './store.js'
-import { dayScore } from './score.js'
+import { dayScore, crowdStreaks } from './score.js'
 
 const pts = (n) => Number(n || 0).toLocaleString('en-US')
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 function scoreline(vsPro) {
   const { pro, crowds } = dayScore(vsPro), total = pro + crowds
+  const { current, best } = crowdStreaks(vsPro)
   const call = !total ? 'NO CROWD HAS TRIED YET' : crowds > pro ? 'THE CROWDS ARE AHEAD' : crowds === pro ? 'ALL SQUARE. NEXT CROWD DECIDES IT' : 'THE PRO IS AHEAD. BEAT THE PRO'
   return `<div class="dayscore"><span class="pv">${pro}</span><span class="dash">:</span><span class="cv">${crowds}</span></div>
     <div class="scorek"><span>PRO</span><span>CROWDS</span></div>
     <div class="split"><i style="flex:${pro || (total ? 0 : 1)}"></i><b style="flex:${crowds || (total ? 0 : 1)}"></b></div>
-    <div class="s">${call}</div>`
+    <div class="s">${call}</div>
+    <div class="s">CROWD STREAK ${current} · BEST TODAY ${best}</div>`
 }
 
 export function startBoard() {
