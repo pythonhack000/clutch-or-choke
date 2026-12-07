@@ -6,7 +6,8 @@ The game was built twice, both times by AI agents with a human directing and pla
   the JetBrains coding agent. Its 16 commits are marked "Task N by Junie". How that loop worked is below.
 - **Version 2** (December 2026, this code): play testing showed v1 was hard to follow from across a
   booth, so the game was rebuilt as a 3D replay of the real round, written by Claude Code (Anthropic's
-  coding agent) in one long session driven by the owner's feedback.
+  coding agent) in one long session driven by the owner's feedback, with new features added by Junie
+  through the same gated loop as v1.
 
 ## Version 2: building by watching
 
@@ -22,6 +23,22 @@ The game was built twice, both times by AI agents with a human directing and pla
 4. **The licence as a hard rule.** The agent read the GRID licence and kept the data out of git: the real
    pack is built locally and ignored, the public page uses generated demo rounds, and
    `npm run check:data` blocks a push that tracks anything built from the data.
+
+
+## Version 2 with Junie
+
+The v1 loop came back for v2: `tools/run-task.sh` sends one task to the Junie CLI and commits it only if
+`npm test` and `npm run build` pass (one retry with the failure output; a staged GRID data file blocks the
+commit). The real GRID pack was moved out of the working copy before Junie ran, so the agent never saw it.
+
+| Task | What Junie built | Commit |
+|---|---|---|
+| 1 | `crowdStreaks()` in `src/score.js` with tests, and the crowd's streak against the pro on the board | "crowd streaks against the pro on the board" |
+| 2 | `splitLine()` in `src/split.js` with tests, and how the crowd split its presses on the result screen | "how the crowd voted on the result screen" |
+
+Both passed the gate on the first try. Review then caught one thing the tests did not: the split line
+also showed in the pro's run, where one person presses once ("CLUTCH 100%"); it now shows in crowd
+matches only.
 
 ## Version 1: one task, one Junie run
 
