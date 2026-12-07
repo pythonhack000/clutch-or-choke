@@ -10,12 +10,12 @@ import { totalVotes } from '../game/vote'
 export type SfxName = 'start' | 'vote' | 'tick' | 'reveal' | 'right' | 'wrong'
 
 export const SFX_URLS: Record<SfxName, string> = {
-  start: '/sfx/start.mp3',
-  vote: '/sfx/vote.mp3',
-  tick: '/sfx/tick.mp3',
-  reveal: '/sfx/reveal.mp3',
-  right: '/sfx/right.mp3',
-  wrong: '/sfx/wrong.mp3',
+  start: 'sfx/start.mp3',
+  vote: 'sfx/vote.mp3',
+  tick: 'sfx/tick.mp3',
+  reveal: 'sfx/reveal.mp3',
+  right: 'sfx/right.mp3',
+  wrong: 'sfx/wrong.mp3',
 } as const
 
 export interface SfxController {

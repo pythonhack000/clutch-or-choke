@@ -48,7 +48,7 @@ export interface LoadedMoments {
  */
 export async function loadMomentsPack(): Promise<LoadedMoments> {
   try {
-    const localRes = await fetch('/moments.local.json')
+    const localRes = await fetch('moments.local.json')
     if (localRes.ok) {
       const json = await localRes.json()
       const parsed = parseMomentsFile(json)
@@ -64,7 +64,7 @@ export async function loadMomentsPack(): Promise<LoadedMoments> {
     // Ignore and fallback to sample moments
   }
 
-  const sampleRes = await fetch('/moments.sample.json')
+  const sampleRes = await fetch('moments.sample.json')
   if (!sampleRes.ok) {
     throw new Error(`Failed to load sample moments: ${sampleRes.statusText}`)
   }

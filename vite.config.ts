@@ -2,6 +2,8 @@ import { resolve } from 'path'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // Relative asset paths, so the same build runs at a site root and in a subfolder such as GitHub Pages.
+  base: './',
   build: {
     rollupOptions: {
       input: {

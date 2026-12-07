@@ -1,18 +1,17 @@
-const CACHE_NAME = 'clutch-or-choke-v1'
+const CACHE_NAME = 'clutch-or-choke-v2'
 
 const PRECACHE_ASSETS = [
-  '/',
-  '/index.html',
-  '/board',
-  '/board.html',
-  '/favicon.svg',
-  '/moments.sample.json',
-  '/sfx/start.mp3',
-  '/sfx/vote.mp3',
-  '/sfx/tick.mp3',
-  '/sfx/reveal.mp3',
-  '/sfx/right.mp3',
-  '/sfx/wrong.mp3',
+  './',
+  './index.html',
+  './board.html',
+  './favicon.svg',
+  './moments.sample.json',
+  './sfx/start.mp3',
+  './sfx/vote.mp3',
+  './sfx/tick.mp3',
+  './sfx/reveal.mp3',
+  './sfx/right.mp3',
+  './sfx/wrong.mp3',
 ]
 
 self.addEventListener('install', (event) => {
@@ -71,13 +70,13 @@ self.addEventListener('fetch', (event) => {
           if (cached) return cached
 
           // Fallback to board.html or index.html based on path
-          if (url.pathname.startsWith('/board')) {
-            const cachedBoard = await caches.match('/board.html')
+          if (url.pathname.includes('board')) {
+            const cachedBoard = await caches.match('./board.html')
             if (cachedBoard) return cachedBoard
           }
-          const cachedIndex = await caches.match('/index.html')
+          const cachedIndex = await caches.match('./index.html')
           if (cachedIndex) return cachedIndex
-          return caches.match('/')
+          return caches.match('./')
         })
     )
     return
