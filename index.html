@@ -160,6 +160,7 @@
   .result .call { font: 900 64px 'Rubik'; margin-top: 26px; text-align: center; padding: 6px 40px; }
   .result .call.good { background: var(--gold); color: #2a2a2a; border-radius: 999px; } .result .call.bad { background: #2a2a2a; color: var(--dim); border-radius: 999px; }
   .result .v { font: 800 34px 'Rubik'; letter-spacing: 0; text-align: center; margin-top: 18px; color: var(--dim); }
+  .result .v:empty { display: none; }
   .stack { display: flex; flex-direction: column; align-items: center; }
 
   .final { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 60px; padding: 0 120px; background: rgba(0,100,150,.92); }
@@ -266,7 +267,7 @@
   <div class="bets" id="bets"></div>
 </div>
 
-<div class="result hidden" id="result"><div class="stack"><div class="w" id="resWord"></div><div class="who" id="resWho"></div><div class="call cut" id="resCall"></div><div class="v" id="resPro"></div></div></div>
+<div class="result hidden" id="result"><div class="stack"><div class="w" id="resWord"></div><div class="who" id="resWho"></div><div class="call cut" id="resCall"></div><div class="v" id="resPro"></div><div class="v" id="resSplit"></div></div></div>
 <div class="final hidden" id="final">
   <div><div class="t">THE CROWD SCORED</div><div class="s" id="finPts"></div><div class="l" id="finSub"></div><div class="p" id="finPro"></div><div class="again">PRESS ANY KEY FOR THE NEXT CROWD</div></div>
   <div class="qrbox"><div id="qr"></div><div>SCAN TO KEEP YOUR CARD</div></div>

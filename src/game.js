@@ -8,6 +8,7 @@ import { loadPro, savePro, clearPro, saveMatch, loadDay, encodeCard } from './st
 import { dayScore } from './score.js'
 import { arcadeHome, goArcade } from './arcade.js'
 import { makeBet, payOf, answerForKey, keysFor } from './bets.js'
+import { splitLine } from './split.js'
 import { cloudWipe, shake, countUp } from './fx.js'
 import { makeEffects } from './effects.js'
 import { weaponOf, weaponIcon, weaponName, showCard, hideCard, makeCaster } from './broadcast.js'
@@ -180,6 +181,7 @@ export async function startGame(pack, modelBase64) {
     let proText = ''
     if (match.mode === 'crowd' && pro) { const pb = pro.picks[match.no - 1]; proText = `${esc(pro.name)} CALLED ${pb !== null && pb !== undefined ? esc(bet.options[pb]?.label ?? '-') : 'NOTHING'}   ·   ${pb === bet.answer ? 'THE PRO WAS RIGHT' : 'THE PRO WAS WRONG'}` }
     $('resPro').innerHTML = proText
+    $('resSplit').textContent = splitLine(bet.options.map((o) => o.label), votes)
     show('result', true); hud()
     won ? sfx.win() : sfx.lose(); if (right) setTimeout(sfx.coins, 500)
     countUp($('pts'), match.points)
