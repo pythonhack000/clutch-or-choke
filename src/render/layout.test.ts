@@ -69,6 +69,13 @@ describe('Layout Module (src/render/layout.ts)', () => {
         expect(rectsOverlap(revealEnding, revealProLine)).toBe(false)
         expect(rectsOverlap(revealProLine, revealJunieRead)).toBe(false)
 
+        // Reveal lines are big enough to read from 3 m and stay inside the card
+        expect(revealProLine.height).toBeGreaterThanOrEqual(SIZES_U.revealProLine * u)
+        expect(revealJunieRead.height).toBeGreaterThanOrEqual(2 * SIZES_U.revealJunieRead * u)
+        expect(revealJunieRead.y + revealJunieRead.height).toBeLessThanOrEqual(
+          layout.card.bounds.y + layout.card.bounds.height
+        )
+
         // 4. Calls: 4 rows in 51u..93u with 7.5u keycaps, 1.6u bars
         // Bars and counts end 13% of the half width before centre
         expect(layout.calls.left).toHaveLength(4)
@@ -235,7 +242,8 @@ describe('Layout Module (src/render/layout.ts)', () => {
       expect(SIZES_U.schematicDotRadius).toBe(1.8)
       expect(SIZES_U.seamWidth).toBe(0.8)
       expect(SIZES_U.revealEnding).toBe(7.0)
-      expect(SIZES_U.revealJunieRead).toBe(2.8)
+      expect(SIZES_U.revealProLine).toBe(4.2)
+      expect(SIZES_U.revealJunieRead).toBe(3.4)
     })
 
     it('uses sentence case "Left" and "Right" in match layout top bar', () => {

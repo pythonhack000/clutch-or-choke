@@ -1,6 +1,7 @@
 import type { Moment } from '../game/moment'
 import { drawDotSchematic, drawFactChip, roundedRect } from './primitives'
-import { COLORS, FONTS, REVEAL_LABELS, easeCubicBezier } from './tokens'
+import { COLORS, FONTS, REVEAL_LABELS, REVEAL_U, SIZES_U, easeCubicBezier } from './tokens'
+import { wrapBalanced } from './wrap'
 
 export interface CardOptions {
   readonly cx: number
@@ -164,36 +165,37 @@ export function drawMomentCard(
     // Back Face: Reveal Outcome inside card
     const outcomeText = REVEAL_LABELS[moment.ending]
 
+    const top = -halfH
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+
     // Title label: "Real ending"
     ctx.font = `500 ${Math.round(u * 3.2)}px ${FONTS.text}`
     ctx.fillStyle = COLORS.text2
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText('Real ending', 0, -halfH + u * 4.2)
+    ctx.fillText('Real ending', 0, top + (REVEAL_U.titleTop + REVEAL_U.titleHeight / 2) * u)
 
-    // Main Reveal Ending in 7u type
-    ctx.font = `700 ${Math.round(u * 7.0)}px ${FONTS.display}`
+    // Main reveal ending
+    ctx.font = `700 ${Math.round(u * SIZES_U.revealEnding)}px ${FONTS.display}`
     ctx.fillStyle = moment.ending === 'choke' ? COLORS.muted : COLORS.text
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(outcomeText, 0, -halfH + u * 11.2)
+    ctx.fillText(outcomeText, 0, top + (REVEAL_U.endingTop + REVEAL_U.endingHeight / 2) * u)
 
-    // Pro line before Junie's read: "V1C called: Goes down" (muted #4A6580 when wrong, #D4E4F7 when right)
+    // Pro line before Junie's read: "V1C called: Goes down" (muted when wrong)
     if (proCallText) {
-      ctx.font = `500 ${Math.round(u * 2.8)}px ${FONTS.text}`
+      ctx.font = `500 ${Math.round(u * SIZES_U.revealProLine)}px ${FONTS.text}`
       ctx.fillStyle = isProCorrect ? COLORS.text : COLORS.muted
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(proCallText, 0, halfH - (junieReadText ? u * 7.2 : u * 4.2))
+      ctx.fillText(proCallText, 0, top + (REVEAL_U.proTop + SIZES_U.revealProLine / 2) * u)
     }
 
-    // Junie's read as the last line inside the card
+    // Junie's read, up to two lines; it moves up into the pro line's place when there is no pro
     if (junieReadText) {
-      ctx.font = `500 ${Math.round(u * 2.8)}px ${FONTS.text}`
+      ctx.font = `500 ${Math.round(u * SIZES_U.revealJunieRead)}px ${FONTS.text}`
       ctx.fillStyle = COLORS.text2
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(junieReadText, 0, halfH - u * 3.6)
+      const maxWidth = width - 2 * REVEAL_U.padX * u
+      const lines = wrapBalanced(junieReadText, maxWidth, (line) => ctx.measureText(line).width, REVEAL_U.junieMaxLines)
+      const firstTop = proCallText ? REVEAL_U.junieTop : REVEAL_U.proTop
+      lines.forEach((line, i) => {
+        ctx.fillText(line, 0, top + (firstTop + REVEAL_U.junieLinePitch * (i + 0.5)) * u)
+      })
     }
   }
 

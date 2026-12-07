@@ -1,4 +1,4 @@
-import { CALL_LABELS, ENDINGS_ORDER, type Ending } from './tokens'
+import { CALL_LABELS, ENDINGS_ORDER, REVEAL_U, SIZES_U, type Ending } from './tokens'
 
 export interface Rect {
   readonly x: number
@@ -235,29 +235,16 @@ export function computeMatchLayout(width: number, height: number): MatchLayout {
   }
 
   // Card Reveal elements
-  const revealTitle: Rect = {
-    x: cardX + 2 * u,
-    y: cardY + 2.0 * u,
-    width: cardW - 4 * u,
-    height: 3.5 * u,
-  }
-  const revealEnding: Rect = {
-    x: cardX + 2 * u,
-    y: cardY + 6.5 * u,
-    width: cardW - 4 * u,
-    height: 7.2 * u,
-  }
-  const revealProLine: Rect = {
-    x: cardX + 2 * u,
-    y: cardY + 14.5 * u,
-    width: cardW - 4 * u,
-    height: 3.5 * u,
-  }
+  const revealX = cardX + REVEAL_U.padX * u
+  const revealW = cardW - 2 * REVEAL_U.padX * u
+  const revealTitle: Rect = { x: revealX, y: cardY + REVEAL_U.titleTop * u, width: revealW, height: REVEAL_U.titleHeight * u }
+  const revealEnding: Rect = { x: revealX, y: cardY + REVEAL_U.endingTop * u, width: revealW, height: REVEAL_U.endingHeight * u }
+  const revealProLine: Rect = { x: revealX, y: cardY + REVEAL_U.proTop * u, width: revealW, height: SIZES_U.revealProLine * u }
   const revealJunieRead: Rect = {
-    x: cardX + 2 * u,
-    y: cardY + 19.5 * u,
-    width: cardW - 4 * u,
-    height: 6.5 * u,
+    x: revealX,
+    y: cardY + REVEAL_U.junieTop * u,
+    width: revealW,
+    height: REVEAL_U.junieMaxLines * REVEAL_U.junieLinePitch * u,
   }
 
   // 3. Calls: 51.5u..93.0u, four rows of 10u

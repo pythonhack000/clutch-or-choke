@@ -37,7 +37,8 @@ export const SIZES_U = {
   momentFacts: 4,
   schematicDotRadius: 1.8,
   revealEnding: 7.0,
-  revealJunieRead: 2.8,
+  revealProLine: 4.2,
+  revealJunieRead: 3.4,
   notes: 2.8,
   seamWidth: 0.8,
   attractTitle: 12.0,
@@ -45,6 +46,22 @@ export const SIZES_U = {
   attractKeycap: 9.0,
   attractStart: 3.6,
   attractPack: 2.8,
+} as const
+
+/**
+ * Back face of the moment card, in u from the card's top edge. Shared by the layout and the drawing.
+ * Junie's read may take two lines.
+ */
+export const REVEAL_U = {
+  padX: 2,
+  titleTop: 2.0,
+  titleHeight: 3.2,
+  endingTop: 6.0,
+  endingHeight: 7.2,
+  proTop: 14.1,
+  junieTop: 19.4,
+  junieLinePitch: 3.7,
+  junieMaxLines: 2,
 } as const
 
 export const CALL_LABELS: Record<Ending, string> = {
