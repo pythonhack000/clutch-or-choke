@@ -146,7 +146,7 @@ export async function startGame(pack, modelBase64) {
     $('stopVs').textContent = `${M.name(M.pro)} IS ALONE. 1 v ${M.aliveCount(M.enemies, t)}`
     $('stopAsk').textContent = bet.ask
     $('stopHow').textContent = match.mode === 'pro' ? 'PRO: YOUR FIRST PRESS IS YOUR CALL' : 'EVERY PRESS IS ONE VOTE. THE MOST VOTED ANSWER IS THE CROWD\'S CALL'
-    $('chance').textContent = `ODDS FROM ${pack.stats.survive[1]} REAL PRO CLUTCHES`
+    $('chance').textContent = `WIN RATES FROM ${pack.stats.survive[1]} REAL PRO CLUTCHES`
     $('bets').className = 'bets n' + bet.options.length
     $('bets').innerHTML = bet.options.map((o, i) => `
       <div class="bet cut ${bet.options.length === 2 ? (i === 0 ? 'c' : 'k') : 'm'}" id="bet${i}">
