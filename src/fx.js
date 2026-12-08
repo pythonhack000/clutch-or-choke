@@ -29,7 +29,7 @@ export function shake(strength = 1) {
   c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake')
 }
 
-export function countUp(el, to, ms = 900, format = (n) => n.toLocaleString()) {
+export function countUp(el, to, ms = 900, format = (n) => n.toLocaleString('en-US')) {
   const from = Number(el.dataset.v || 0), start = performance.now()
   el.dataset.v = to
   const step = (now) => {
