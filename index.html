@@ -23,7 +23,7 @@
   .brand { font: 900 26px 'Rubik'; letter-spacing: 0; }
   .brand em { font-style: normal; color: var(--gold); margin: 0 6px; }
   .corner { position: fixed; top: 24px; left: 32px; }
-  .keycap { display: inline-grid; place-items: center; width: 62px; height: 62px; border-radius: 10px; font: 800 32px 'Rubik';
+  .keycap { display: inline-grid; place-items: center; width: 62px; height: 62px; font: 800 32px 'Rubik';
     background: #1d1d1d; border: 2px solid currentColor; box-shadow: 0 5px 0 rgba(0,0,0,.45); border-radius: 12px; }
   /* the layout is drawn for 1920x1080 and scaled to the screen */
   .corner, .attract, .intro, .hud, .hint, .locked, .banner, .stop, .result, .final, .initials, .pcard, .caster { zoom: var(--z, 1); }
@@ -122,7 +122,7 @@
     background: linear-gradient(180deg, rgba(0,90,140,.88) 0%, rgba(0,120,175,.35) 45%, rgba(0,90,140,.9) 100%); }
   .stop .head { text-align: center; }
   .stop .word { font: 900 160px/0.8 'Rubik'; transform: none; text-shadow: 6px 0 0 var(--enemy), -6px 0 0 var(--pro); animation: slam .35s cubic-bezier(.2,1.6,.4,1); }
-  @keyframes slam { from { transform: none scale(2.4); opacity: 0 } }
+  @keyframes slam { from { transform: scale(2.4); opacity: 0 } }
   .stop .q { font: 900 56px 'Rubik'; margin-top: 14px; }
   .stop .q b { color: var(--enemy); }
   .stop .chance { display: inline-block; font: 700 22px 'Rubik'; letter-spacing: .02em; color: #fff; background: #2a2a2a; border-radius: 999px; padding: 4px 18px; margin-top: 8px; }

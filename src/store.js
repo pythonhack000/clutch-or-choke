@@ -23,5 +23,17 @@ export function saveMatch(match) {
 export function onChange(fn) { channel?.addEventListener('message', (e) => fn(e.data)) }
 
 // The share card travels inside the QR as a compact URL parameter.
-export const encodeCard = (card) => btoa(unescape(encodeURIComponent(JSON.stringify(card)))).replace(/=+$/, '')
-export function decodeCard(s) { try { return JSON.parse(decodeURIComponent(escape(atob(s)))) } catch { return null } }
+export function encodeCard(card) {
+  const bytes = new TextEncoder().encode(JSON.stringify(card))
+  const bin = Array.from(bytes, (b) => String.fromCharCode(b)).join('')
+  return btoa(bin).replace(/=+$/, '')
+}
+export function decodeCard(s) {
+  try {
+    const bin = atob(s)
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
+    return JSON.parse(new TextDecoder().decode(bytes))
+  } catch {
+    return null
+  }
+}

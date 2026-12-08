@@ -21,10 +21,10 @@
   .game:focus-visible { outline: 4px solid #fff; outline-offset: 6px; }
   .key { display: inline-grid; place-items: center; width: 74px; height: 74px; border-radius: 14px; background: #1d1d1d; border: 3px solid var(--gold);
     color: var(--gold); font: 900 40px 'Rubik'; box-shadow: 0 6px 0 rgba(0,0,0,.45); }
-  .name { font: 900 88px/0.95 'Rubik'; margin-top: 24px; }
+  .name { display: block; font: 900 88px/0.95 'Rubik'; margin-top: 24px; }
   .name b { color: var(--sky); } .name i { font-style: normal; color: var(--enemy); } .name small { font-size: 46px; color: var(--dim); }
-  .what { font: 700 30px/1.3 'Rubik'; color: var(--dim); margin-top: 20px; max-width: 30ch; }
-  .today { margin-top: auto; padding-top: 28px; border-top: 2px solid #3a3a3a; font: 800 30px 'Rubik'; }
+  .what { display: block; font: 700 30px/1.3 'Rubik'; color: var(--dim); margin-top: 20px; max-width: 30ch; }
+  .today { display: block; margin-top: auto; padding-top: 28px; border-top: 2px solid #3a3a3a; font: 800 30px 'Rubik'; }
   .today .v { color: var(--gold); }
   .go { align-self: flex-start; display: inline-block; margin-top: 22px; background: var(--gold); color: #2a2a2a; font: 900 30px 'Rubik'; padding: 10px 28px; border-radius: 999px; }
   .hint { font: 800 26px 'Rubik'; margin-top: 32px; }
@@ -39,16 +39,16 @@
   <section class="games">
     <button class="game on" data-href="index.html">
       <span class="key">1</span>
-      <div class="name"><b>CLUTCH</b> <small>OR</small> <i>CHOKE</i></div>
-      <div class="what">Watch a real Cloud9 pro round. It stops at the clutch. The whole crowd bets on how it ends.</div>
-      <div class="today" id="clutchToday">NO MATCHES YET TODAY</div>
+      <span class="name"><b>CLUTCH</b> <small>OR</small> <i>CHOKE</i></span>
+      <span class="what">Watch a real Cloud9 pro round. It stops at the clutch. The whole crowd bets on how it ends.</span>
+      <span class="today" id="clutchToday">NO MATCHES YET TODAY</span>
       <span class="go">PLAY WITH FRIENDS</span>
     </button>
     <button class="game" data-href="../peek/index.html">
       <span class="key">2</span>
-      <div class="name">PEEK</div>
-      <div class="what">Enemies swing out from cover. Shoot first. Three maps, three modes, one reaction time.</div>
-      <div class="today" id="peekToday">NO RUNS YET TODAY</div>
+      <span class="name">PEEK</span>
+      <span class="what">Enemies swing out from cover. Shoot first. Three maps, three modes, one reaction time.</span>
+      <span class="today" id="peekToday">NO RUNS YET TODAY</span>
       <span class="go">PLAY SOLO</span>
     </button>
   </section>

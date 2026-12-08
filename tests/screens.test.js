@@ -31,6 +31,20 @@ test('crowd streaks track the current run and the best run today, skipping non-p
   ]), { current: 1, best: 2 })
 })
 
+const legacyEncode = (card) => btoa(unescape(encodeURIComponent(JSON.stringify(card)))).replace(/=+$/, '')
+
+test('encodeCard matches legacy encoding formula for an ASCII card', () => {
+  const card = { p: 1200, c: 2, n: 5, v: ['ACE', 600], d: '2026-12-08' }
+  assert.equal(encodeCard(card), legacyEncode(card))
+  assert.deepEqual(decodeCard(encodeCard(card)), card)
+})
+
+test('encodeCard matches legacy encoding formula for a card with a non-ASCII name', () => {
+  const card = { p: 1240, c: 3, n: 5, v: ['T3NŚ/テンズ/👑', 620], d: '2026-12-08' }
+  assert.equal(encodeCard(card), legacyEncode(card))
+  assert.deepEqual(decodeCard(encodeCard(card)), card)
+})
+
 test('a share card survives the round trip through the QR link, names included', () => {
   const card = { p: 1240, c: 3, n: 5, v: ['ÄCE', 620], d: '2026-12-07' }
   assert.deepEqual(decodeCard(encodeCard(card)), card)

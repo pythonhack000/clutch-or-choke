@@ -25,7 +25,7 @@ export function makeEffects(scene) {
     const k = KIND[kind] || KIND.recon
     const at = new THREE.Vector3(origin[0] + Math.sin(facing) * k.ahead, 0, origin[1] + Math.cos(facing) * k.ahead)
     const group = new THREE.Group(); group.position.copy(at)
-    let update = () => {}
+    let update
     if (kind === 'smoke') {
       const m = new THREE.Mesh(new THREE.SphereGeometry(2.4, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8eef3, roughness: 1, transparent: true, opacity: 0.92, flatShading: true }))
       group.add(m); update = (a, life) => { m.scale.setScalar(Math.min(1, a * 3)); m.material.opacity = 0.92 * Math.min(1, (life - a) / 1.5) }
@@ -43,7 +43,7 @@ export function makeEffects(scene) {
       const m = new THREE.Mesh(new THREE.CircleGeometry(2.6, 18), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, side: THREE.DoubleSide, depthWrite: false }))
       m.rotation.x = -Math.PI / 2; m.position.y = 0.06; group.add(m)
       const glow = new THREE.PointLight(0xff7a1a, 8, 7); glow.position.y = 1; group.add(glow)
-      update = (a, life) => { const f = 0.7 + 0.3 * Math.sin(a * 30); m.material.opacity = 0.75 * f * Math.min(1, (life - a) / 1); glow.intensity = 8 * f }
+      update = (a, life) => { const f = 0.7 + 0.3 * Math.sin(a * 30); m.material.opacity = 0.75 * f * Math.min(1, life - a); glow.intensity = 8 * f }
     } else if (kind === 'move') {
       const m = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.75, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide }))
       m.rotation.x = -Math.PI / 2; m.position.y = 0.1; group.add(m); update = (a, life) => { m.scale.setScalar(1 + a * 4); m.material.opacity = 1 - a / life }

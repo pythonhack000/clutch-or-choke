@@ -32,7 +32,7 @@ const WEAPONS = { vandal: 'RIFLE', phantom: 'RIFLE', bulldog: 'RIFLE', guardian:
 
 const $ = (id) => document.getElementById(id)
 const show = (id, on) => $(id).classList.toggle('hidden', !on)
-const pts = (n) => n.toLocaleString('en-US')
+const pts = (n) => n.toLocaleString()
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const shortTeam = (s) => String(s || '').replace(/\s*\(\d+\)$/, '').toUpperCase()
 

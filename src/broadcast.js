@@ -12,7 +12,6 @@ const GUNS = {
   frenzy: ['MACHINE PISTOL', 'PISTOL', 450], shorty: ['SAWED-OFF', 'SHOTGUN', 300], classic: ['PISTOL', 'PISTOL', 0], melee: ['KNIFE', 'KNIFE', 0],
 }
 export const weaponName = (w) => GUNS[w]?.[0] || 'ABILITY'
-export const weaponSprite = (w) => GUNS[w]?.[1] || 'ABILITY'
 
 // What a player most likely holds at time t: the gun they last killed with this round; otherwise their
 // most-used gun on this map that their spend this round could buy (spend includes armour and abilities).

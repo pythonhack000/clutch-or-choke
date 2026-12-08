@@ -34,7 +34,7 @@ function applyMood() {
 }
 
 export function unlock() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return }
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch((err) => console.error('Could not resume audio', err)); return }
   ac = new AudioContext()
   master = ac.createDynamicsCompressor(); master.connect(ac.destination)
   musicBus = ac.createGain(); musicBus.gain.value = 0.5; musicBus.connect(master)
@@ -66,8 +66,7 @@ function hit(at, dur, freq, gain, bus, q = 1, type = 'bandpass') {
 // The track: a minor arpeggio over A F C G, a pulsing bass, kick and hats. "tense" thins it to a heartbeat.
 function schedule() {
   while (nextAt < ac.currentTime + 0.12) {
-    const bar = Math.floor(step / 16) % PROGRESSION.length, s = step % 16, root = PROGRESSION[bar]
-    const chord = bar === 0 ? MINOR : MAJOR
+    const s = step % 16
     if (mood === 'tense' && (s === 0 || s === 3)) voice('sine', 52, nextAt, 0.25, s === 0 ? 0.9 : 0.5, musicBus, { slide: 38 })
     nextAt += STEP; step++
   }

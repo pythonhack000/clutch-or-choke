@@ -1,7 +1,7 @@
 // Screen effects in the Cloud9 x JetBrains pixel style: a cloud wipe, a shake, pixel confetti, a counting number.
 
 const CLOUD_ROW = (() => {
-  const W = 480, H = 270, c = document.createElement('canvas'); c.width = W; c.height = H
+  const H = 270, c = document.createElement('canvas'); c.width = 480; c.height = H
   const g = c.getContext('2d')
   const blob = (x, y, s) => {
     for (const [dx, dy, w, h] of [[0, 8, 52, 12], [8, 2, 20, 8], [24, 0, 18, 10], [6, 18, 44, 4]]) {
@@ -29,17 +29,7 @@ export function shake(strength = 1) {
   c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake')
 }
 
-export function confetti(count = 90) {
-  const colors = ['#ffd23f', '#00aeef', '#ffffff', '#2a2a2a']
-  for (let i = 0; i < count; i++) {
-    const p = document.createElement('i'); p.className = 'px'
-    const size = 8 + ((Math.random() * 3) | 0) * 6
-    p.style.cssText = `left:${Math.random() * 100}vw;width:${size}px;height:${size}px;background:${colors[i % colors.length]};animation-duration:${1.4 + Math.random()}s;animation-delay:${Math.random() * 0.3}s;--dx:${(Math.random() - 0.5) * 240}px`
-    document.body.appendChild(p); setTimeout(() => p.remove(), 2800)
-  }
-}
-
-export function countUp(el, to, ms = 900, format = (n) => n.toLocaleString('en-US')) {
+export function countUp(el, to, ms = 900, format = (n) => n.toLocaleString()) {
   const from = Number(el.dataset.v || 0), start = performance.now()
   el.dataset.v = to
   const step = (now) => {
