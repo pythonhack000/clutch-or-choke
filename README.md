@@ -12,7 +12,7 @@ launcher in this repository opens both.
 - Booth launcher: https://pythonhack000.github.io/clutch-or-choke/hub.html
 - Second screen: https://pythonhack000.github.io/clutch-or-choke/?board
 - Video (real rounds from the booth build): https://youtu.be/Y3xCIzM_z6c
-- How it was built with AI: [AI_SHOWCASE.md](AI_SHOWCASE.md)
+- How it was built with AI (Junie, WebStorm inspections, Claude Code): [AI_SHOWCASE.md](AI_SHOWCASE.md)
 
 **About the data.** At the booth the game plays real rounds extracted locally from the GRID data of the
 hackathon. Its licence does not allow publishing that data, so the public page plays made-up demo rounds

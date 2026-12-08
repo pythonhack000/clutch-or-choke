@@ -35,10 +35,29 @@ commit). The real GRID pack was moved out of the working copy before Junie ran, 
 |---|---|---|
 | 1 | `crowdStreaks()` in `src/score.js` with tests, and the crowd's streak against the pro on the board | "crowd streaks against the pro on the board" |
 | 2 | `splitLine()` in `src/split.js` with tests, and how the crowd split its presses on the result screen | "how the crowd voted on the result screen" |
+| 3 | Every finding from WebStorm's inspections (below), with tests for the new card encoding | "fix the WebStorm inspection findings" |
 
-Both passed the gate on the first try. Review then caught one thing the tests did not: the split line
-also showed in the pro's run, where one person presses once ("CLUTCH 100%"); it now shows in crowd
-matches only.
+All three passed the gate on the first try. Review then caught two things the tests did not: the split
+line also showed in the pro's run, where one person presses once ("CLUTCH 100%"); it now shows in crowd
+matches only. And in task 3 Junie followed a false positive: WebStorm reads
+`Number.toLocaleString('en-US')` as a call with too many arguments, and dropping the locale would print
+scores with the separators of whatever machine runs the booth. That line was put back by hand.
+
+## WebStorm finds, Junie fixes
+
+WebStorm's code inspections run headless over the whole project
+(`inspect.sh . .idea/inspectionProfiles/Project_Default.xml out -format json`, profile committed in
+`.idea`). The report is read like a review: real problems become one Junie task with the exact file,
+line and expected fix; false positives (three.js example imports it cannot resolve, CSS classes added
+from JavaScript) are left alone. What it found here:
+
+- **A visible bug.** The STOP word's entrance animation used `transform: none scale(2.4)`, which is not
+  valid CSS, so the browser dropped it and the word never slammed in. It is the most important moment
+  of the game.
+- **Invalid HTML in the booth launcher.** Each game card is a `<button>` that held `<div>` elements.
+- **A promise left unhandled** when the audio context resumes, deprecated `escape`/`unescape` in the
+  phone card encoding (rewritten with `TextEncoder`, tested byte for byte against the old output so
+  printed QR codes keep working), dead code and wrong argument counts.
 
 ## Version 1: one task, one Junie run
 
@@ -103,5 +122,6 @@ in the feed's shape. The runner refuses to commit `*.jsonl`, `*.zst`, the starte
 
 ## Tools
 
-Junie CLI for the build tasks, WebStorm for the project (the `.idea` folder is committed), Playwright
-for the play tests and the video, Vitest for the tests.
+Junie CLI for the build tasks, WebStorm for the project and its code inspections (the `.idea` folder
+and the inspection profile are committed), Claude Code for version 2, Playwright for the play tests and
+the video, the Node test runner for the unit tests (Vitest in version 1).
